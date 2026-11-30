@@ -2,6 +2,7 @@ import { useComponentDefaultProps } from "@mantine/core";
 import { SpotlightAction, SpotlightProvider, SpotlightProviderProps } from "@mantine/spotlight";
 import { ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { caseInsensitveAccentInsensitiveFilter } from "../Menu/caseInsensitveAccentInsensitiveFilter";
+import { GroupedSpotlightAction } from "./GroupedSpotlightAction";
 import { GroupedSpotlightFooter, GroupedSpotlightFooterProps } from "./GroupedSpotlightFooter";
 import { GroupedSpotlightGroup, GroupedSpotlightGroups, GroupedSpotlightGroupsProps } from "./GroupedSpotlightGroups";
 import { GroupedSpotlightNothingFound, GroupedSpotlightNothingFoundProps } from "./GroupedSpotlightNothingFound";
@@ -22,8 +23,14 @@ export const GroupedSpotlightDefaultProps: Partial<GroupedSpotlightProps> = {
     resetGroupOnClose: true,
     filter: caseInsensitveAccentInsensitiveFilter,
     limit: Number.MAX_SAFE_INTEGER,
-    scrollAreaComponent: GroupedSpotlightScrollArea
+    scrollAreaComponent: GroupedSpotlightScrollArea,
+    actionComponent: GroupedSpotlightAction,
+    shortcut: 'mod + K',
+    // the shortcut also opens the spotlight while the focus is in an input, textarea or select
+    tagsToIgnore: []
 };
+
+const EMPTY_FOOTER_PROPS: GroupedSpotlightFooterProps = {};
 
 const filterByGroup = (actions: SpotlightAction[], group: string | null) =>
     group === null ? actions : actions.filter(action => action.group === group);
@@ -32,8 +39,15 @@ const filterByGroup = (actions: SpotlightAction[], group: string | null) =>
 export function GroupedSpotlight(props: GroupedSpotlightProps) {
     const {
         actions, filter, query: queryProp, onQueryChange, onSpotlightClose, nothingFoundMessage,
-        showGroups, showFooter, resetGroupOnClose, groupsProps, footerProps, nothingFoundProps, children, ...others
+        showGroups, showFooter, resetGroupOnClose, groupsProps, footerProps: footerPropsProp, nothingFoundProps, shortcut, children, ...others
     } = useComponentDefaultProps('GroupedSpotlight', GroupedSpotlightDefaultProps, props);
+
+    // The footer shows the shortcut that opens the spotlight (the first one when there are several)
+    const footerShortcut = (Array.isArray(shortcut) ? shortcut[0] : shortcut) ?? undefined;
+    const footerProps = useMemo(
+        () => ({ shortcut: footerShortcut, ...(footerPropsProp ?? EMPTY_FOOTER_PROPS) }),
+        [footerShortcut, footerPropsProp]
+    );
 
     const [internalQuery, setInternalQuery] = useState('');
     const query = queryProp ?? internalQuery;
@@ -102,6 +116,7 @@ export function GroupedSpotlight(props: GroupedSpotlightProps) {
         <SpotlightProvider
             {...others}
             actions={actions}
+            shortcut={shortcut}
             filter={groupFilter}
             query={query}
             onQueryChange={handleQueryChange}

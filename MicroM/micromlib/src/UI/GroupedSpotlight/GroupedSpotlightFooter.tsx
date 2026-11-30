@@ -1,5 +1,6 @@
 import { Group, GroupProps, Kbd, KbdProps, Text, TextProps, useComponentDefaultProps } from "@mantine/core";
 import { ReactNode } from "react";
+import { useKeyboardShortcutKeys } from "../Core/KeyboardShortcut";
 
 export interface GroupedSpotlightFooterHint {
     keys: string[],
@@ -8,6 +9,9 @@ export interface GroupedSpotlightFooterHint {
 
 export interface GroupedSpotlightFooterProps extends Omit<GroupProps, 'children'> {
     hints?: GroupedSpotlightFooterHint[],
+    /** Shortcut that opens the spotlight, shown as the last hint. GroupedSpotlight sets it from its shortcut prop */
+    shortcut?: string,
+    shortcutHintLabel?: ReactNode,
     hintProps?: Omit<GroupProps, 'children'>,
     kbdProps?: Omit<KbdProps, 'children'>,
     textProps?: Omit<TextProps, 'children'>
@@ -19,6 +23,7 @@ export const GroupedSpotlightFooterDefaultProps: Partial<GroupedSpotlightFooterP
         { keys: ['↵'], label: 'select' },
         { keys: ['esc'], label: 'close' }
     ],
+    shortcutHintLabel: 'open search',
     spacing: 'lg',
     px: 'md',
     py: 10,
@@ -29,8 +34,11 @@ export const GroupedSpotlightFooterDefaultProps: Partial<GroupedSpotlightFooterP
 
 export function GroupedSpotlightFooter(props: GroupedSpotlightFooterProps) {
     const {
-        hints, hintProps, kbdProps, textProps, sx, ...others
+        hints: hintsProp, shortcut, shortcutHintLabel, hintProps, kbdProps, textProps, sx, ...others
     } = useComponentDefaultProps('GroupedSpotlightFooter', GroupedSpotlightFooterDefaultProps, props);
+
+    const shortcutKeys = useKeyboardShortcutKeys(shortcut);
+    const hints = shortcutKeys ? [...(hintsProp ?? []), { keys: shortcutKeys, label: shortcutHintLabel }] : hintsProp;
 
     if (!hints || hints.length === 0) return null;
 

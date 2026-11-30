@@ -1,7 +1,9 @@
 import { MantineTheme } from "@mantine/core";
+import { HotkeyItem, useHotkeys } from "@mantine/hooks";
 import { SpotlightAction } from "@mantine/spotlight";
 import { Dispatch, ReactNode, SetStateAction, useMemo, useState } from "react";
 import { MicroMClient, MicroMClientClaimTypes } from "../../client";
+import { normalizeKeyboardShortcut, validateKeyboardShortcut } from "../Core/KeyboardShortcut";
 import { navigateToRoute } from "../Router/MicroMRouterState";
 import { getMenuItemContext, MenuItem } from "./MenuItem";
 
@@ -23,8 +25,13 @@ export interface MenuConfigItem {
 export interface UseMenuContentProps extends MenuContentProps {
     menus: Record<string, MenuConfigItem>,
     enableMenuSecurity?: boolean,
-    searchMenuItemsWithContentOnly?: boolean
+    searchMenuItemsWithContentOnly?: boolean,
+    enableKeyboardShortcuts?: boolean,
+    triggerShortcutsOnInputs?: boolean
 }
+
+const HOTKEYS_IGNORE_NONE: string[] = [];
+const HOTKEYS_IGNORE_INPUTS = ['INPUT', 'TEXTAREA', 'SELECT'];
 
 export interface MenuItemActionProps {
     item: MenuItem,
@@ -135,6 +142,7 @@ const createSpotlightActions = (items: MenuItem[], baseActionProps: Omit<MenuIte
                     description: `${item.menuPathDescription}${item.description ? ` - ${item.description}` : ""}`,
                     group,
                     icon: item.icon,
+                    keyboardShortcut: item.keyboardShortcut,
                     onTrigger: () => triggerItemAction({ ...baseActionProps, item }),
                 });
             }
@@ -146,7 +154,26 @@ const createSpotlightActions = (items: MenuItem[], baseActionProps: Omit<MenuIte
     return actions;
 };
 
-const createMenuStateSetters = (menuIds: string[], setState: Dispatch<SetStateAction<Record<string, string>>>) => Object.fromEntries(menuIds.map(menuId => [
+// The hotkey does the same as clicking the item: it never resolves item.content, so no entity is loaded here
+const createMenuHotkeys = (items: MenuItem[], baseActionProps: Omit<MenuItemActionProps, 'item' | 'autoHideNavBarOnClick'>, hotkeys: HotkeyItem[] = [], used: Map<string, string> = new Map()): HotkeyItem[] => {
+    for (const item of items) {
+        if (item.keyboardShortcut && validateKeyboardShortcut(item.keyboardShortcut, `menu item ${item.menuPath}`)) {
+            const shortcut = normalizeKeyboardShortcut(item.keyboardShortcut);
+            const usedBy = used.get(shortcut);
+            if (usedBy) {
+                console.warn(`Keyboard shortcut "${item.keyboardShortcut}" of menu item ${item.menuPath} ignored: already used by ${usedBy}.`);
+            }
+            else {
+                used.set(shortcut, item.menuPath ?? item.ID);
+                hotkeys.push([shortcut, () => { triggerItemAction({ ...baseActionProps, item }); }]);
+            }
+        }
+        if (item.subitems) createMenuHotkeys(item.subitems, baseActionProps, hotkeys, used);
+    }
+    return hotkeys;
+};
+
+const createMenuStateSetters =(menuIds: string[], setState: Dispatch<SetStateAction<Record<string, string>>>) => Object.fromEntries(menuIds.map(menuId => [
     menuId,
     ((value: SetStateAction<string>) => {
         setState(current => {
@@ -159,7 +186,8 @@ const createMenuStateSetters = (menuIds: string[], setState: Dispatch<SetStateAc
 
 export function useMenuContent(props: UseMenuContentProps): UseMenuContentResult {
     const {
-        menus: menuConfig, client, setContent, setOpened, isLoggedIn, setIsLoggedIn, loggedInInfo, theme, enableMenuSecurity = true, searchMenuItemsWithContentOnly = true
+        menus: menuConfig, client, setContent, setOpened, isLoggedIn, setIsLoggedIn, loggedInInfo, theme, enableMenuSecurity = true, searchMenuItemsWithContentOnly = true,
+        enableKeyboardShortcuts = true, triggerShortcutsOnInputs = true
     } = props;
 
     const menuIds = useMemo(() => Object.keys(menuConfig), [menuConfig]);
@@ -218,6 +246,21 @@ export function useMenuContent(props: UseMenuContentProps): UseMenuContentResult
             }];
         }));
     }, [menuConfig, client, setContent, setOpened, isLoggedIn, setIsLoggedIn, loggedInInfo, theme, enableMenuSecurity]);
+
+    // Only the main menu: the items of the other menus need a context (parentKeys) that a global hotkey doesn't have.
+    // It doesn't depend on the active ids, so the listener is not reinstalled on every navigation
+    const hotkeys = useMemo(() => enableKeyboardShortcuts
+        ? createMenuHotkeys(materializedMenus[mainMenuId].items, {
+            setContent,
+            setOpened,
+            clearContent: true,
+            onActiveChange: activeSetters[mainMenuId],
+            onSubitemActiveChange: subitemActiveSetters[mainMenuId]
+        })
+        : [],
+        [enableKeyboardShortcuts, materializedMenus, mainMenuId, setContent, setOpened, activeSetters, subitemActiveSetters]);
+
+    useHotkeys(hotkeys, triggerShortcutsOnInputs ? HOTKEYS_IGNORE_NONE : HOTKEYS_IGNORE_INPUTS);
 
     const menus = useMemo(() => Object.fromEntries(menuIds.map(menuId => {
         const materializedMenu = materializedMenus[menuId];

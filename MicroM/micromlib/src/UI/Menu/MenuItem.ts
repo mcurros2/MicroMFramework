@@ -30,7 +30,8 @@ export interface MenuItem {
     menuPath?: string,
     menuPathDescription?: string,
     parentKeys?: ValuesObject,
-    menuId?: string
+    menuId?: string,
+    keyboardShortcut?: string,
 }
 
 export function getMenuItemContext(item: MenuItem, context?: MenuItemContext): MenuItemContext {
