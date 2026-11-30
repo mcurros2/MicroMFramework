@@ -32,6 +32,7 @@ export interface DataGridToolbarOptions {
     setSearchData: Dispatch<SetStateAction<SelectItem[]>>,
 
     maxSearchTerms?: number,
+    splitSearchTerms?: boolean,
 
     FiltersEntity?: EntityConstructor,
     filterTooltip?: string,
@@ -127,7 +128,7 @@ export function DataGridToolbar(props: DataGridToolbarOptions) {
         filtersDescription, setFiltersDescription, initialColumnFilters, filtersTitle,
         editFiltersLabel, clearFiltersLabel, filtersAccordionVariant, filtersBadgeVariant,
         showSearchInput, showSelectRowsButton, showColumnsConfig, configMenuOpened, setConfigMenuOpened,
-        configMenuDropdown, maxSearchTerms
+        configMenuDropdown, maxSearchTerms, splitSearchTerms
     } = useComponentDefaultProps('DataGridToolbar', DataGridToolbarDefaultProps, props);
 
     const theme = useMantineTheme();
@@ -136,9 +137,11 @@ export function DataGridToolbar(props: DataGridToolbarOptions) {
 
     const filterInputRef = useRef<HTMLInputElement>(null);
 
+    const effectiSplitSearchTerms = (maxSearchTerms !== 1 && splitSearchTerms);
+
     const filtersAPI = useDataGridToolbarFilters({
         filterValues, setFilterValues, filtersDescription, setFiltersDescription, client: client, parentKeys, FiltersEntity, setSearchData, setSearchText, onRefreshClick, searchData, onSearchTextChange,
-        filtersFormSize, visibleFilters, initialColumnFilters, filterInputRef
+        filtersFormSize, visibleFilters, initialColumnFilters, filterInputRef, splitSearchTerms: effectiSplitSearchTerms
     });
 
     const appliedFiltersCount = filtersAPI.filtersDescription ? Object.values(filtersAPI.filtersDescription).filter(value => value?.toString() !== '').length : 0;
@@ -171,7 +174,7 @@ export function DataGridToolbar(props: DataGridToolbarOptions) {
                         onSearchClick={() => onRefreshClick(searchText)}
                         onChange={filtersAPI.handleSearchFilterInputOnChange}
                         onSearchChange={(text: string) => filtersAPI.setQueryText(text)}
-                        onCreate={filtersAPI.createSearchPhrase}
+                        onCreate={filtersAPI.handleCreateSearchPhrase}
 
                         clearSearchOnChange
 

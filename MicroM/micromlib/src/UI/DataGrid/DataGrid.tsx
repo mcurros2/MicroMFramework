@@ -65,7 +65,8 @@ export const DataGridDefaultProps: Partial<DataGridProps> = {
     showColumnsConfigMenu: true,
     withModalFullscreenButton: true,
     showSelectRowsButton: true,
-    initialSelectRowsToggle: false
+    initialSelectRowsToggle: false,
+    splitSearchTerms: true
 }
 
 export function DataGrid(props: DataGridProps) {
@@ -86,7 +87,7 @@ export function DataGrid(props: DataGridProps) {
         labels, columnsOverrides, toolbarSize, viewName, showActions, renderOnlyWhenVisible, filtersFormSize, parentKeys, search,
         limit, parentFormAPI, showToolbar, showActionsToolbar, enableImport, setInitialFiltersFromColumns, visibleFilters, formMode,
         showColumnsConfigMenu, showSelectRowsButton, maxSearchTerms, minGridHeight, refreshOnInit, onSearch, onSearchTextChange,
-        addActionName, editActionName, deleteActionName, viewActionName
+        addActionName, editActionName, deleteActionName, viewActionName, splitSearchTerms
     } = props;
 
     const theme = useMantineTheme();
@@ -188,6 +189,7 @@ export function DataGrid(props: DataGridProps) {
                             setSearchData={setSearchData}
 
                             maxSearchTerms={maxSearchTerms}
+                            splitSearchTerms={splitSearchTerms}
 
                             client={entity?.API.client}
 

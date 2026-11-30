@@ -88,6 +88,8 @@ export interface DataViewProps extends Omit<UseEntityUIProps, 'labels'> {
     showSelectRowsButton?: boolean,
 
     searchPlaceholder?: string,
+    /** When true, the typed text is split into one search term per word. Text between double quotes is kept as a single term */
+    splitSearchTerms?: boolean,
     hideCheckboxToggle?: boolean,
     showActions?: boolean,
     showToolbar?: boolean,
@@ -112,5 +114,7 @@ export interface DataViewProps extends Omit<UseEntityUIProps, 'labels'> {
     // Rows container
     RowsContainer?: ComponentType<PropsWithChildren>,
     RowsContainerProps?: PropsWithChildren,
+
+    maxSearchTerms?: number,
 }
 

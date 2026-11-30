@@ -24,6 +24,19 @@ export interface UseDataGridToolbarFiltersProps {
 
     initialColumnFilters?: ColumnsObject,
     filterInputRef: RefObject<HTMLInputElement>,
+
+    /** When true, the typed text is split into one search term per word. Text between double quotes is kept as a single term */
+    splitSearchTerms?: boolean,
+}
+
+/** Splits a search text by whitespace. Text between double quotes is kept as a single phrase (without the quotes) */
+export function splitSearchPhrases(text: string): string[] {
+    const phrases: string[] = [];
+    for (const match of text.matchAll(/"([^"]*)"|[^\s"]+/g)) {
+        const phrase = (match[1] ?? match[0]).trim();
+        if (phrase && !phrases.includes(phrase)) phrases.push(phrase);
+    }
+    return phrases;
 }
 
 export function useDataGridToolbarFilters(props: UseDataGridToolbarFiltersProps) {
@@ -31,7 +44,7 @@ export function useDataGridToolbarFilters(props: UseDataGridToolbarFiltersProps)
         filterValues, setFilterValues, client,
         parentKeys, FiltersEntity, setSearchData, setSearchText, onRefreshClick, onSearchTextChange,
         searchData, filtersFormSize, visibleFilters, filtersDescription, setFiltersDescription, initialColumnFilters,
-        filterInputRef
+        filterInputRef, splitSearchTerms
     } = props;
 
     const openFilters = useOpenForm();
@@ -103,6 +116,20 @@ export function useDataGridToolbarFilters(props: UseDataGridToolbarFiltersProps)
         return item;
     }, [setSearchData]);
 
+    // MultiSelect onCreate ("+ Filter" item). When splitting, the terms are added here and no item is returned,
+    // so the MultiSelect doesn't add a value by itself
+    const handleCreateSearchPhrase = useCallback((filter: string) => {
+        if (!splitSearchTerms) return createSearchPhrase(filter);
+
+        const newValues = splitSearchPhrases(filter).map(phrase => createSearchPhrase(phrase).value);
+        setSearchText(prevText => {
+            const updatedText = [...(prevText ?? []), ...newValues.filter(value => !prevText?.includes(value))];
+            if (onSearchTextChange) onSearchTextChange(updatedText);
+            return updatedText;
+        });
+        return undefined;
+    }, [createSearchPhrase, onSearchTextChange, setSearchText, splitSearchTerms]);
+
     const handleSearchFilterInputEnter = useCallback((e: React.KeyboardEvent) => {
         const key_code = e.code;
         if (key_code !== "Enter" && key_code !== "NumpadEnter") return;
@@ -110,12 +137,13 @@ export function useDataGridToolbarFilters(props: UseDataGridToolbarFiltersProps)
         // Ensure queryText is not empty
         if (!queryText.trim()) return;
 
-        // Create the search item and add to searchData if not already included
-        const newItem = createSearchPhrase(queryText); // This will add only if it's not a duplicate
+        // Create the search items and add them to searchData if not already included (one per phrase when splitting)
+        const newValues = (splitSearchTerms ? splitSearchPhrases(queryText) : [queryText]).map(phrase => createSearchPhrase(phrase).value);
 
-        // Add queryText to searchText array if not already selected
+        // Add the new values to searchText array if not already selected
         setSearchText(prevText => {
-            const updatedText = prevText!.includes(newItem.value) ? prevText : [...prevText!, newItem.value];
+            const missingValues = newValues.filter(value => !prevText!.includes(value));
+            const updatedText = missingValues.length === 0 ? prevText : [...prevText!, ...missingValues];
 
             // Trigger onRefreshClick with the updated searchText array
             if (onRefreshClick) {
@@ -128,7 +156,7 @@ export function useDataGridToolbarFilters(props: UseDataGridToolbarFiltersProps)
         // Clear the queryText
         setQueryText('');
 
-    }, [createSearchPhrase, onRefreshClick, queryText, setSearchText]);
+    }, [createSearchPhrase, onRefreshClick, queryText, setSearchText, splitSearchTerms]);
 
 
     const handleSearchFilterInputOnChange = useCallback((searchFilter: string[]) => {
@@ -167,6 +195,7 @@ export function useDataGridToolbarFilters(props: UseDataGridToolbarFiltersProps)
         handleSearchFilterInputEnter,
         handleClearFiltersClick,
         createSearchPhrase,
+        handleCreateSearchPhrase,
         queryText,
         filtersDescription,
         setFiltersDescription,

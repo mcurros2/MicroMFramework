@@ -60,6 +60,7 @@ export const DataViewDefaultProps: Partial<DataViewProps> = {
     withModalFullscreenButton: true,
     CardRowAlign: "flex-start",
     RowsContainer: Group,
+    splitSearchTerms: true,
 }
 
 export const DataView = forwardRef(function DataView(props: DataViewProps, ref: ForwardedRef<HTMLElement> | undefined) {
@@ -82,7 +83,7 @@ export const DataView = forwardRef(function DataView(props: DataViewProps, ref: 
         showActions, parentKeys, visibleFilters, setInitialFiltersFromColumns, cardHrefRootURL, cardHrefTarget,
         showSearchInput, showSelectRowsButton, showToolbar, showDeleteOnlyWhenMultiselect, parentFormAPI, formMode,
         CardRowAlign, RowsContainer, refreshOnInit, RowsContainerProps, onSearch, onSearchTextChange,
-        addActionName, editActionName, deleteActionName, viewActionName
+        addActionName, editActionName, deleteActionName, viewActionName, splitSearchTerms, maxSearchTerms
     } = props;
 
     const [searchData, setSearchData] = useState<SelectItem[]>(getInitialSearchData(search) ?? []);
@@ -125,6 +126,7 @@ export const DataView = forwardRef(function DataView(props: DataViewProps, ref: 
     if (entity?.def.views[viewName] === undefined) {
         console.warn(`DataView: View ${viewName} not found in entity ${entity?.def.name}`);
     }
+
 
     return (
         <section ref={ref}>
@@ -171,6 +173,8 @@ export const DataView = forwardRef(function DataView(props: DataViewProps, ref: 
 
                             hideCheckboxToggle={hideCheckboxToggle}
                             searchPlaceholder={searchPlaceholder}
+                            splitSearchTerms={splitSearchTerms}
+                            maxSearchTerms={maxSearchTerms}
 
                             visibleFilters={visibleFilters}
                             initialColumnFilters={setInitialFiltersFromColumns && entity ? entity.def.columns : undefined}

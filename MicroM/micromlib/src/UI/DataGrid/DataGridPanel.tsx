@@ -11,9 +11,7 @@ type DataGridPanelBaseProps = Omit<DataGridProps, "entity" | "title"> & {
     parentKeys?: ValuesObject;
     bgLight?: DefaultMantineColor;
     bgDark?: DefaultMantineColor;
-    /** Props for the wrapping Card. Replaces the default object entirely when set per instance */
     containerCardProps?: Omit<CardProps, 'children'>;
-    /** Component shown while the entity is being resolved */
     loadingComponent?: ReactNode;
 };
 
