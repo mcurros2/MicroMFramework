@@ -26,7 +26,8 @@ export const GroupedSpotlightDefaultProps: Partial<GroupedSpotlightProps> = {
     showFooter: true,
     resetGroupOnClose: true,
     filter: caseInsensitveAccentInsensitiveFilter,
-    limit: Number.MAX_SAFE_INTEGER,
+    // page size: more actions are rendered as the list is scrolled
+    limit: 50,
     scrollAreaComponent: GroupedSpotlightScrollArea,
     actionComponent: GroupedSpotlightAction,
     shortcut: 'mod + K',
@@ -45,7 +46,7 @@ export function GroupedSpotlight(props: GroupedSpotlightProps) {
     const {
         actions: actionsProp, shortcutActions, filter, query: queryProp, onQueryChange, onSpotlightClose, nothingFoundMessage,
         showGroups, showFooter, resetGroupOnClose, groupsProps, footerProps: footerPropsProp, nothingFoundProps, shortcut, tagsToIgnore,
-        children, ...others
+        limit, children, ...others
     } = useComponentDefaultProps('GroupedSpotlight', GroupedSpotlightDefaultProps, props);
 
     // The shortcut actions are regular actions without a group: they show up in "All" and in the shortcuts group
@@ -115,11 +116,18 @@ export function GroupedSpotlight(props: GroupedSpotlightProps) {
         [query, visible, filter, activeGroup]
     );
 
+    // The pages loaded by scrolling only count for the query and group they were loaded for
+    const [paging, setPaging] = useState({ query, activeGroup, limit: limit! });
+    const renderLimit = paging.query === query && paging.activeGroup === activeGroup ? paging.limit : limit!;
+    const loadMore = () => {
+        if (renderLimit < visible.length) setPaging({ query, activeGroup, limit: renderLimit + limit! });
+    };
+
     // Spotlight renders the actions wrapper and only passes children to it. The wrapper is created once (a new
     // component on every render would remount the actions list) and reads the current data from this ref. The ref is
     // written in the same render that re-renders Spotlight (query and filter change), so the wrapper never sees stale data.
-    const wrapperData = useRef({ groups, total: matches.length, shortcutsCount, activeGroup, showGroups, showFooter, groupsProps, footerProps });
-    wrapperData.current = { groups, total: matches.length, shortcutsCount, activeGroup, showGroups, showFooter, groupsProps, footerProps };
+    const wrapperData = useRef({ groups, total: matches.length, shortcutsCount, activeGroup, showGroups, showFooter, groupsProps, footerProps, loadMore });
+    wrapperData.current = { groups, total: matches.length, shortcutsCount, activeGroup, showGroups, showFooter, groupsProps, footerProps, loadMore };
 
     const ActionsWrapper = useMemo(() => function GroupedSpotlightActions({ children: actionsList }: { children: ReactNode }) {
         const data = wrapperData.current;
@@ -135,7 +143,14 @@ export function GroupedSpotlight(props: GroupedSpotlightProps) {
                         onGroupChange={setActiveGroup}
                     />
                 }
-                <div style={{ display: 'contents' }} data-shortcuts-first={data.activeGroup === GROUPED_SPOTLIGHT_SHORTCUTS_GROUP || undefined}>
+                <div
+                    style={{ display: 'contents' }}
+                    data-shortcuts-first={data.activeGroup === GROUPED_SPOTLIGHT_SHORTCUTS_GROUP || undefined}
+                    onScrollCapture={(event) => {
+                        const list = event.target as HTMLElement;
+                        if (list.scrollHeight - list.scrollTop - list.clientHeight < 200) wrapperData.current.loadMore();
+                    }}
+                >
                     {actionsList}
                 </div>
                 {data.showFooter && <GroupedSpotlightFooter {...data.footerProps} />}
@@ -150,6 +165,7 @@ export function GroupedSpotlight(props: GroupedSpotlightProps) {
             shortcut={shortcut}
             tagsToIgnore={tagsToIgnore}
             filter={groupFilter}
+            limit={renderLimit}
             query={query}
             onQueryChange={handleQueryChange}
             onSpotlightClose={handleClose}
