@@ -1,9 +1,6 @@
-import type { ModalOpenProps } from '../Core/ModalsManager';
-
 // The router does not depend on React modal context (provider order is irrelevant).
 interface ModalNavigator {
-    modalCount: () => number;
-    open: (props: ModalOpenProps) => Promise<void>;
+    hasModals: () => boolean;
     requestClose: () => Promise<void>;
     restoreRoute: () => Promise<void>;
 }
@@ -15,11 +12,9 @@ export function registerModalNavigator(navigator: ModalNavigator): () => void {
     return () => { navigators.delete(navigator); };
 }
 
-const navigatorWithModals = () => [...navigators].reverse().find(item => item.modalCount() > 0);
-
 /** Consume navigation as a close request. Hash changes must first undo their new entry. */
 export function consumeModalNavigation(hashChanged = false): boolean {
-    const navigator = navigatorWithModals();
+    const navigator = [...navigators].reverse().find(item => item.hasModals());
     if (!navigator) return false;
     void (async () => {
         if (hashChanged) await navigator.restoreRoute();
@@ -28,20 +23,7 @@ export function consumeModalNavigation(hashChanged = false): boolean {
     return true;
 }
 
-export const hasOpenModals = () => navigatorWithModals() !== undefined;
-
-/** useModal().open for code that runs outside the modal context */
-export const openModal = (props: ModalOpenProps) => [...navigators].pop()?.open(props) ?? Promise.resolve();
-
-/** Asks every open modal to close, top first. False when one of them stays open (its guard refused). */
-export async function closeAllModals(): Promise<boolean> {
-    for (let navigator = navigatorWithModals(); navigator; navigator = navigatorWithModals()) {
-        const before = navigator.modalCount();
-        await navigator.requestClose();
-        if (navigator.modalCount() >= before) return false;
-    }
-    return true;
-}
+export const hasOpenModals = () => [...navigators].some(item => item.hasModals());
 
 const stateKey = '__micromModal';
 interface ModalHistoryState { session: string; position: number; }

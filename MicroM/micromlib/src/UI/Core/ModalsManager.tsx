@@ -198,8 +198,7 @@ export const ModalsManager = ({ modalProps, animationDuration, children }: Modal
         historyRef.current ??= new ModalHistory(() => requestCloseRef.current());
 
         const unregister = registerModalNavigator({
-            modalCount: () => modalsRef.current.length,
-            open: props => open(props),
+            hasModals: () => modalsRef.current.length > 0,
             requestClose: () => requestCloseRef.current(),
             restoreRoute: async () => { await historyRef.current?.restoreRoute(); },
         });
@@ -210,7 +209,7 @@ export const ModalsManager = ({ modalProps, animationDuration, children }: Modal
             historyRef.current?.dispose();
             historyRef.current = undefined;
         };
-    }, [open]);
+    }, []);
 
     const contextValue = useMemo(() => ({ open, close }), [open, close]);
 
