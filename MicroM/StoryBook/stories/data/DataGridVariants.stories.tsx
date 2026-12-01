@@ -1,5 +1,5 @@
 import { Box, Code, Group, Stack, Text } from "@mantine/core";
-import { AutoFiltersForm, DataGridForm, DataGridPage, DataGridPanel, EntityActionButton } from "@mcurros2/microm";
+import { AutoFiltersForm, DataGridForm, DataGridFormWithFilters, DataGridPage, DataGridPanel, EntityActionButton, DataGridPanelWithFilters } from "@mcurros2/microm";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
 import { CustomerFilters, Customers } from "../mocks/entities";
@@ -47,6 +47,38 @@ export const Panel: Story = {
         </Box>
     ),
 };
+
+export const PanelWithFilters: Story = {
+    name: "DataGridPanelWithFilters",
+    render: () => (
+        <Box h="80vh">
+            <DataGridPanelWithFilters client={createMockClient()} selectionMode="multi" formMode="edit"
+                entityConstructor={c => { const e = new Customers(c); return { entity: e, view: e.def.views.cus_brwStandard.name }; }} />
+        </Box>
+    ),
+};
+
+export const PanelWithFiltersOnValuesChange: Story = {
+    name: "DataGridPanelWithFilters (OnValuesChange)",
+    render: () => (
+        <Box h="80vh">
+            <DataGridPanelWithFilters client={createMockClient()} selectionMode="multi" formMode="edit" filterActionMode="OnValuesChange"
+                entityConstructor={c => { const e = new Customers(c); return { entity: e, view: e.def.views.cus_brwStandard.name }; }} />
+        </Box>
+    ),
+};
+
+function FormWithFiltersStory() {
+    const entity = useMemo(() => new Customers(createMockClient()), []);
+    const filtersEntity = useMemo(() => new CustomerFilters(entity.API.client), [entity]);
+    return (
+        <Box h="80vh">
+            <DataGridFormWithFilters entity={entity} filtersEntity={filtersEntity} viewName="cus_brwStandard" selectionMode="multi" formMode="edit" gridHeight="flex-grow" />
+        </Box>
+    );
+}
+
+export const FormWithFilters: Story = { name: "DataGridFormWithFilters", render: () => <FormWithFiltersStory /> };
 
 export const Form: Story = {
     name: "DataGridForm",

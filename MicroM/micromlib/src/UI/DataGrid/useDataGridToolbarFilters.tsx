@@ -1,8 +1,9 @@
 import { MantineNumberSize, SelectItem } from "@mantine/core";
 import { Dispatch, RefObject, SetStateAction, useCallback, useEffect, useState } from "react";
 import { MicroMClient, ValuesObject } from "../../client";
-import { ColumnsObject, EntityConstructor, setValues, SYSTEM_COLUMNS_NAMES } from "../../Entity";
+import { ColumnsObject, EntityConstructor, setValues } from "../../Entity";
 import { useOpenForm } from "../Core";
+import { getFilterValuesAndDescription, setFiltersEntityValues } from "../Filters/viewFiltersFunctions";
 
 export interface UseDataGridToolbarFiltersProps {
     filterValues: ValuesObject | undefined,
@@ -50,25 +51,9 @@ export function useDataGridToolbarFilters(props: UseDataGridToolbarFiltersProps)
     const openFilters = useOpenForm();
 
     const updateFilterValuesAndDescription = useCallback((columns: ColumnsObject) => {
-        const values: ValuesObject = {};
-        const filter_description: ValuesObject = {};
-        for (const col_name in columns) {
-            if (!SYSTEM_COLUMNS_NAMES.includes(col_name)) {
-                const value = columns[col_name].value;
-                const col = columns[col_name];
-                values[col_name] = value;
-                if (visibleFilters === undefined || (visibleFilters && visibleFilters.includes(col_name))) {
-                    if (value && (value !== col.defaultValue)) {
-                        filter_description[col.prompt] = columns[col_name].valueDescription || value;
-                    }
-                    else {
-                        delete filter_description[col.prompt];
-                    }
-                }
-            }
-        }
+        const { values, description } = getFilterValuesAndDescription(columns, visibleFilters);
         setFilterValues(values);
-        setFiltersDescription(filter_description);
+        setFiltersDescription(description);
     }, [setFilterValues, setFiltersDescription, visibleFilters]);
 
     const handleFilterButtonClick = useCallback(async (e: React.MouseEvent) => {
@@ -77,15 +62,7 @@ export function useDataGridToolbarFilters(props: UseDataGridToolbarFiltersProps)
         if (!client || !FiltersEntity) return;
 
         const filter_entity = FiltersEntity(client, parentKeys);
-        setValues(filter_entity.def.columns, filterValues, null, undefined, true);
-        Object.values(filter_entity.def.columns).forEach(col => {
-            if (filtersDescription && filtersDescription[col.prompt]) {
-                const description = filtersDescription[col.prompt];
-                if (description && typeof description === 'string') {
-                    col.valueDescription = description;
-                }
-            }
-        });
+        setFiltersEntityValues(filter_entity, filterValues, filtersDescription);
 
         if (!filter_entity.Form) {
             console.error(`FiltersEntity ${FiltersEntity.name} does not have a Form component`);

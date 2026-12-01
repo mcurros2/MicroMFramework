@@ -87,7 +87,7 @@ export function DataGrid(props: DataGridProps) {
         labels, columnsOverrides, toolbarSize, viewName, showActions, renderOnlyWhenVisible, filtersFormSize, parentKeys, search,
         limit, parentFormAPI, showToolbar, showActionsToolbar, enableImport, setInitialFiltersFromColumns, visibleFilters, formMode,
         showColumnsConfigMenu, showSelectRowsButton, maxSearchTerms, minGridHeight, refreshOnInit, onSearch, onSearchTextChange,
-        addActionName, editActionName, deleteActionName, viewActionName, splitSearchTerms
+        addActionName, editActionName, deleteActionName, viewActionName, splitSearchTerms, filterValues, showFiltersButton, showAppliedFilters
     } = props;
 
     const theme = useMantineTheme();
@@ -110,7 +110,7 @@ export function DataGrid(props: DataGridProps) {
         setExecuteViewEnabled(true);
     }, [executeRetainedSearch, executeViewEnabled, initialParentKeys, parentKeys]);
 
-    const executeViewState = useExecuteView(entity, parentKeys, viewName, viewState.searchText, viewState.limitRows, viewState.refresh, viewState.filterValues, executeViewEnabled);
+    const executeViewState = useExecuteView(entity, parentKeys, viewName, viewState.searchText, viewState.limitRows, viewState.refresh, filterValues ?? viewState.filterValues, executeViewEnabled);
 
     const dataGridAPI = useDataGrid(props, { executeViewState, setRefresh: viewState.setRefresh, setSearchText: viewState.setSearchText });
 
@@ -214,6 +214,8 @@ export function DataGrid(props: DataGridProps) {
                             configMenuDropdown={ConfigMenuDropDown}
 
                             showSelectRowsButton={showSelectRowsButton}
+                            showFiltersButton={showFiltersButton}
+                            showAppliedFilters={showAppliedFilters}
                         />
                     }
                     {showActionsToolbar &&

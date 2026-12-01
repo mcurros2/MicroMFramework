@@ -83,7 +83,7 @@ export const DataView = forwardRef(function DataView(props: DataViewProps, ref: 
         showActions, parentKeys, visibleFilters, setInitialFiltersFromColumns, cardHrefRootURL, cardHrefTarget,
         showSearchInput, showSelectRowsButton, showToolbar, showDeleteOnlyWhenMultiselect, parentFormAPI, formMode,
         CardRowAlign, RowsContainer, refreshOnInit, RowsContainerProps, onSearch, onSearchTextChange,
-        addActionName, editActionName, deleteActionName, viewActionName, splitSearchTerms, maxSearchTerms
+        addActionName, editActionName, deleteActionName, viewActionName, splitSearchTerms, maxSearchTerms, filterValues
     } = props;
 
     const [searchData, setSearchData] = useState<SelectItem[]>(getInitialSearchData(search) ?? []);
@@ -101,7 +101,7 @@ export const DataView = forwardRef(function DataView(props: DataViewProps, ref: 
         setExecuteViewEnabled(true);
     }, [executeRetainedSearch, executeViewEnabled, initialParentKeys, parentKeys]);
 
-    const executeViewState = useExecuteView(entity, parentKeys, viewName, viewState.searchText, viewState.limitRows, viewState.refresh, viewState.filterValues, executeViewEnabled);
+    const executeViewState = useExecuteView(entity, parentKeys, viewName, viewState.searchText, viewState.limitRows, viewState.refresh, filterValues ?? viewState.filterValues, executeViewEnabled);
 
     const dataViewAPI = useDataView(props, { executeViewState, setRefresh: viewState.setRefresh, setSearchText: viewState.setSearchText });
     const { handleLoadMore } = dataViewAPI;

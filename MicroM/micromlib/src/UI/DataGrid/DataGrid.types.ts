@@ -54,6 +54,10 @@ export interface DataGridProps extends UseEntityUIProps {
     showActions?: boolean,
     setInitialFiltersFromColumns?: boolean,
     visibleFilters?: string[],
+    /** Filter values set from outside (i.e. a FiltersPanel). They take precedence over the toolbar filters */
+    filterValues?: ValuesObject,
+    showFiltersButton?: boolean,
+    showAppliedFilters?: boolean,
     maxSearchTerms?: number,
 
     splitSearchTerms?: boolean,

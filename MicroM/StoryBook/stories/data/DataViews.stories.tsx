@@ -1,5 +1,5 @@
 import { Box } from "@mantine/core";
-import { DataView, DataViewPage, DataViewPanel } from "@mcurros2/microm";
+import { DataView, DataViewPage, DataViewPanel, DataViewPanelWithFilters } from "@mcurros2/microm";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { CustomerCard } from "../mocks/CustomerCard";
@@ -43,6 +43,32 @@ export const Page: Story = {
     render: (args) => {
         const client = createMockClient();
         return <DataViewPage client={client} entityConstructor={c => new Customers(c)} viewName="cus_brwStandard" Card={CustomerCard} {...args} />;
+    },
+};
+
+export const PanelWithFilters: Story = {
+    name: "DataViewPanelWithFilters",
+    render: (args) => {
+        const client = createMockClient();
+        return (
+            <Box h="80vh">
+                <DataViewPanelWithFilters client={client} {...args}
+                    entityConstructor={c => { const e = new Customers(c); return { entity: e, view: e.def.views.cus_brwStandard.name, Card: CustomerCard }; }} />
+            </Box>
+        );
+    },
+};
+
+export const PanelWithFiltersOnValuesChange: Story = {
+    name: "DataViewPanelWithFilters (OnValuesChange)",
+    render: (args) => {
+        const client = createMockClient();
+        return (
+            <Box h="80vh">
+                <DataViewPanelWithFilters client={client} {...args} filterActionMode="OnValuesChange"
+                    entityConstructor={c => { const e = new Customers(c); return { entity: e, view: e.def.views.cus_brwStandard.name, Card: CustomerCard }; }} />
+            </Box>
+        );
     },
 };
 

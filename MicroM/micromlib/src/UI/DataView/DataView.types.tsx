@@ -80,6 +80,8 @@ export interface DataViewProps extends Omit<UseEntityUIProps, 'labels'> {
     filtersFormSize?: MantineNumberSize,
     setInitialFiltersFromColumns?: boolean,
     visibleFilters?: string[],
+    /** Filter values set from outside (i.e. a FiltersPanel). They take precedence over the toolbar filters */
+    filterValues?: ValuesObject,
 
     showAppliedFilters?: boolean,
     showRefreshButton?: boolean,
