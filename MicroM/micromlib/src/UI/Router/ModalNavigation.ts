@@ -1,6 +1,9 @@
+import type { ModalOpenProps } from '../Core/ModalsManager';
+
 // The router does not depend on React modal context (provider order is irrelevant).
 interface ModalNavigator {
-    hasModals: () => boolean;
+    modalCount: () => number;
+    open: (props: ModalOpenProps) => Promise<void>;
     requestClose: () => Promise<void>;
     restoreRoute: () => Promise<void>;
 }
@@ -12,14 +15,31 @@ export function registerModalNavigator(navigator: ModalNavigator): () => void {
     return () => { navigators.delete(navigator); };
 }
 
+const navigatorWithModals = () => [...navigators].reverse().find(item => item.modalCount() > 0);
+
 /** Consume navigation as a close request. Hash changes must first undo their new entry. */
 export function consumeModalNavigation(hashChanged = false): boolean {
-    const navigator = [...navigators].reverse().find(item => item.hasModals());
+    const navigator = navigatorWithModals();
     if (!navigator) return false;
     void (async () => {
         if (hashChanged) await navigator.restoreRoute();
         await navigator.requestClose();
     })().catch(console.error);
+    return true;
+}
+
+export const hasOpenModals = () => navigatorWithModals() !== undefined;
+
+/** useModal().open for code that runs outside the modal context */
+export const openModal = (props: ModalOpenProps) => [...navigators].pop()?.open(props) ?? Promise.resolve();
+
+/** Asks every open modal to close, top first. False when one of them stays open (its guard refused). */
+export async function closeAllModals(): Promise<boolean> {
+    for (let navigator = navigatorWithModals(); navigator; navigator = navigatorWithModals()) {
+        const before = navigator.modalCount();
+        await navigator.requestClose();
+        if (navigator.modalCount() >= before) return false;
+    }
     return true;
 }
 

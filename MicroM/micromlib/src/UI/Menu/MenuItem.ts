@@ -32,6 +32,8 @@ export interface MenuItem {
     parentKeys?: ValuesObject,
     menuId?: string,
     keyboardShortcut?: string,
+    /** While a modal is open, an item with content and no subitems opens in another modal. False: the modals are closed and the item is navigated to. */
+    openInModal?: boolean,
 }
 
 export function getMenuItemContext(item: MenuItem, context?: MenuItemContext): MenuItemContext {

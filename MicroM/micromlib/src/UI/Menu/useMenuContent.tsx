@@ -1,11 +1,13 @@
 import { MantineTheme } from "@mantine/core";
 import { HotkeyItem, useHotkeys } from "@mantine/hooks";
-import { SpotlightAction } from "@mantine/spotlight";
+import { closeSpotlight, SpotlightAction } from "@mantine/spotlight";
 import { Dispatch, ReactNode, SetStateAction, useMemo, useState } from "react";
 import { MicroMClient, MicroMClientClaimTypes } from "../../client";
 import { normalizeKeyboardShortcut, validateKeyboardShortcut } from "../Core/KeyboardShortcut";
+import type { MicroMModalSettings } from "../Core/ModalsManager";
 import { navigateToRoute } from "../Router/MicroMRouterState";
-import { getMenuItemContext, MenuItem } from "./MenuItem";
+import { closeAllModals, hasOpenModals, openModal } from "../Router/ModalNavigation";
+import { getMenuItemContext, MenuItem, resolveMenuItemContent } from "./MenuItem";
 
 export interface MenuContentProps {
     client: MicroMClient,
@@ -27,8 +29,12 @@ export interface UseMenuContentProps extends MenuContentProps {
     enableMenuSecurity?: boolean,
     searchMenuItemsWithContentOnly?: boolean,
     enableKeyboardShortcuts?: boolean,
-    triggerShortcutsOnInputs?: boolean
+    triggerShortcutsOnInputs?: boolean,
+    /** Props of the modal an item opens in when it is triggered while another modal is open */
+    menuItemModalProps?: MicroMModalSettings
 }
+
+const DEFAULT_MENU_ITEM_MODAL_PROPS: MicroMModalSettings = { size: 'xl' };
 
 const HOTKEYS_IGNORE_NONE: string[] = [];
 const HOTKEYS_IGNORE_INPUTS = ['INPUT', 'TEXTAREA', 'SELECT'];
@@ -41,7 +47,8 @@ export interface MenuItemActionProps {
     defaultLoadingComponent?: ReactNode,
     onActiveChange: Dispatch<SetStateAction<string>>,
     onSubitemActiveChange: Dispatch<SetStateAction<string>>,
-    autoHideNavBarOnClick?: boolean
+    autoHideNavBarOnClick?: boolean,
+    menuItemModalProps?: MicroMModalSettings
 }
 
 export interface MenuContentResult {
@@ -59,14 +66,20 @@ export interface UseMenuContentResult {
 }
 
 const triggerItemAction = async (props: MenuItemActionProps) => {
-    const { item, setOpened, onActiveChange, onSubitemActiveChange, autoHideNavBarOnClick } = props;
-    if (!item.noActive) {
-        onActiveChange(item.ID);
-        onSubitemActiveChange(item.ID);
-    }
-    else {
-        onActiveChange('');
-        onSubitemActiveChange('');
+    const { item, setOpened, onActiveChange, onSubitemActiveChange, autoHideNavBarOnClick, menuItemModalProps } = props;
+
+    // the page below a modal does not change, so neither does the active item
+    const overModals = hasOpenModals() && !!item.content && !item.subitems && item.openInModal !== false;
+
+    if (!overModals) {
+        if (!item.noActive) {
+            onActiveChange(item.ID);
+            onSubitemActiveChange(item.ID);
+        }
+        else {
+            onActiveChange('');
+            onSubitemActiveChange('');
+        }
     }
 
     if (item.onClick) {
@@ -74,7 +87,17 @@ const triggerItemAction = async (props: MenuItemActionProps) => {
     }
 
     if ((item.content || item.subitems) && item.menuPath) {
-        navigateToRoute(item.menuPath);
+        if (overModals) {
+            // open rejects when the item is already open in a modal: it is not opened twice
+            await openModal({
+                id: item.menuPath,
+                content: resolveMenuItemContent(item),
+                modalProps: { title: item.label, ...menuItemModalProps }
+            }).catch(() => { });
+        }
+        else if (!hasOpenModals() || await closeAllModals()) {
+            navigateToRoute(item.menuPath);
+        }
     }
 
     if (autoHideNavBarOnClick && !item.subitems) setOpened(false);
@@ -165,7 +188,7 @@ const createMenuHotkeys = (items: MenuItem[], baseActionProps: Omit<MenuItemActi
             }
             else {
                 used.set(shortcut, item.menuPath ?? item.ID);
-                hotkeys.push([shortcut, () => { triggerItemAction({ ...baseActionProps, item }); }]);
+                hotkeys.push([shortcut, () => { closeSpotlight(); triggerItemAction({ ...baseActionProps, item }); }]);
             }
         }
         if (item.subitems) createMenuHotkeys(item.subitems, baseActionProps, hotkeys, used);
@@ -187,7 +210,7 @@ const createMenuStateSetters =(menuIds: string[], setState: Dispatch<SetStateAct
 export function useMenuContent(props: UseMenuContentProps): UseMenuContentResult {
     const {
         menus: menuConfig, client, setContent, setOpened, isLoggedIn, setIsLoggedIn, loggedInInfo, theme, enableMenuSecurity = true, searchMenuItemsWithContentOnly = true,
-        enableKeyboardShortcuts = true, triggerShortcutsOnInputs = true
+        enableKeyboardShortcuts = true, triggerShortcutsOnInputs = true, menuItemModalProps = DEFAULT_MENU_ITEM_MODAL_PROPS
     } = props;
 
     const menuIds = useMemo(() => Object.keys(menuConfig), [menuConfig]);
@@ -255,10 +278,11 @@ export function useMenuContent(props: UseMenuContentProps): UseMenuContentResult
             setOpened,
             clearContent: true,
             onActiveChange: activeSetters[mainMenuId],
-            onSubitemActiveChange: subitemActiveSetters[mainMenuId]
+            onSubitemActiveChange: subitemActiveSetters[mainMenuId],
+            menuItemModalProps
         })
         : [],
-        [enableKeyboardShortcuts, materializedMenus, mainMenuId, setContent, setOpened, activeSetters, subitemActiveSetters]);
+        [enableKeyboardShortcuts, materializedMenus, mainMenuId, setContent, setOpened, activeSetters, subitemActiveSetters, menuItemModalProps]);
 
     useHotkeys(hotkeys, triggerShortcutsOnInputs ? HOTKEYS_IGNORE_NONE : HOTKEYS_IGNORE_INPUTS);
 
@@ -269,7 +293,8 @@ export function useMenuContent(props: UseMenuContentProps): UseMenuContentResult
             setOpened,
             clearContent: true,
             onActiveChange: activeSetters[menuId],
-            onSubitemActiveChange: subitemActiveSetters[menuId]
+            onSubitemActiveChange: subitemActiveSetters[menuId],
+            menuItemModalProps
         };
 
         const result: MenuContentResult = {
@@ -281,7 +306,7 @@ export function useMenuContent(props: UseMenuContentProps): UseMenuContentResult
         };
 
         return [menuId, result];
-    })), [menuIds, materializedMenus, setContent, setOpened, activeIds, activeSetters, subitemActiveIds, subitemActiveSetters, searchMenuItemsWithContentOnly]);
+    })), [menuIds, materializedMenus, setContent, setOpened, activeIds, activeSetters, subitemActiveIds, subitemActiveSetters, searchMenuItemsWithContentOnly, menuItemModalProps]);
 
     return useMemo(() => ({
         menus,
