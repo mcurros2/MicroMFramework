@@ -1,10 +1,12 @@
 import { Stack, StackProps, Text, TextProps, useComponentDefaultProps } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 import { ReactNode } from "react";
+import { GROUPED_SPOTLIGHT_SHORTCUTS_GROUP } from "./GroupedSpotlightShortcuts";
 
 export interface GroupedSpotlightNothingFoundProps extends Omit<StackProps, 'children' | 'title'> {
     query?: string,
     activeGroup?: string | null,
+    shortcutsLabel?: string,
     icon?: ReactNode,
     title?: ReactNode | ((query: string, activeGroup: string | null) => ReactNode),
     description?: ReactNode,
@@ -13,6 +15,7 @@ export interface GroupedSpotlightNothingFoundProps extends Omit<StackProps, 'chi
 }
 
 export const GroupedSpotlightNothingFoundDefaultProps: Partial<GroupedSpotlightNothingFoundProps> = {
+    shortcutsLabel: 'Shortcuts',
     icon: <IconSearch size="2.75rem" stroke={1.2} />,
     title: query => `Nothing found for "${query}"`,
     description: 'Try a different search',
@@ -26,8 +29,10 @@ export const GroupedSpotlightNothingFoundDefaultProps: Partial<GroupedSpotlightN
 
 export function GroupedSpotlightNothingFound(props: GroupedSpotlightNothingFoundProps) {
     const {
-        query, activeGroup, icon, title, description, titleProps, descriptionProps, ...others
+        query, activeGroup: activeGroupProp, shortcutsLabel, icon, title, description, titleProps, descriptionProps, ...others
     } = useComponentDefaultProps('GroupedSpotlightNothingFound', GroupedSpotlightNothingFoundDefaultProps, props);
+
+    const activeGroup = activeGroupProp === GROUPED_SPOTLIGHT_SHORTCUTS_GROUP ? shortcutsLabel : activeGroupProp;
 
     return (
         <Stack {...others}>

@@ -1,12 +1,10 @@
 import { DefaultMantineColor, MantineNumberSize, Navbar, NavbarProps, Stack, Tooltip, useComponentDefaultProps, useMantineTheme } from "@mantine/core";
-import { HotkeyItem, useHotkeys } from "@mantine/hooks";
 import { useSpotlight } from "@mantine/spotlight";
 import { IconHome, IconSearch } from "@tabler/icons-react";
-import { ComponentPropsWithoutRef, ReactNode, useMemo } from "react";
-import { validateKeyboardShortcut } from "../../Core/KeyboardShortcut";
+import { ComponentPropsWithoutRef, ReactNode } from "react";
 import { MenuItem } from "../../Menu/MenuItem";
 import { parseMenuRoute } from "../../Router/MenuRoute";
-import { navigateToRoute, normalizeRouteURL } from "../../Router/MicroMRouterState";
+import { normalizeRouteURL } from "../../Router/MicroMRouterState";
 import { useMicroMRouter } from "../../Router/useMicroMRouter";
 import { MenuCardNavBarItem, MenuCardNavBarItemProps } from "./MenuCardNavBarItem";
 import { NavBarThemeFunctions, NavBarThemeFunctionsDefaults, NavBarVariantStyles, NavBarVariantStylesDefaults } from "./navBarTheme";
@@ -25,9 +23,6 @@ export interface MenuCardNavBarPanelProps extends Omit<NavbarProps, 'children' |
     homeMenuId: string,
     homeLabel?: string,
     searchLabel?: string,
-    homeKeyboardShortcut?: string,
-    searchKeyboardShortcut?: string,
-    triggerShortcutsOnInputs?: boolean,
     brandColor?: DefaultMantineColor,
     widthIcons?: string | number,
     widthText?: string | number,
@@ -48,7 +43,6 @@ export const MenuCardNavBarPanelDefaultProps: Partial<MenuCardNavBarPanelProps> 
     logoTooltip: '',
     homeLabel: 'Home',
     searchLabel: 'Search the menu',
-    triggerShortcutsOnInputs: true,
     widthIcons: '3.75rem',
     widthText: '15rem',
     homeIcon: <IconHome />,
@@ -63,13 +57,9 @@ export const MenuCardNavBarPanelDefaultProps: Partial<MenuCardNavBarPanelProps> 
     itemsSectionProps: { grow: true, mt: "md" }
 };
 
-const HOTKEYS_IGNORE_NONE: string[] = [];
-const HOTKEYS_IGNORE_INPUTS = ['INPUT', 'TEXTAREA', 'SELECT'];
-
 export function MenuCardNavBarPanel(props: MenuCardNavBarPanelProps) {
     const {
-        isLoggedIn, rootItems, Logo, logoTooltip, mode, homeMenuId, homeLabel, searchLabel, homeKeyboardShortcut, searchKeyboardShortcut,
-        triggerShortcutsOnInputs, brandColor,
+        isLoggedIn, rootItems, Logo, logoTooltip, mode, homeMenuId, homeLabel, searchLabel, brandColor,
         widthIcons, widthText, homeIcon, searchIcon, variantStyles, themeFunctions, itemProps, searchItemProps, footer,
         spacing, logoSectionProps, itemsSectionProps, footerSectionProps, bg, ...others
     } = useComponentDefaultProps('MenuCardNavBarPanel', MenuCardNavBarPanelDefaultProps, props);
@@ -85,13 +75,6 @@ export function MenuCardNavBarPanel(props: MenuCardNavBarPanelProps) {
     const activePath = menuRoute?.context?.originPath ?? path;
     const rootPath = activePath.split('/').filter(Boolean)[1];
     const homePath = `/${homeMenuId}`;
-
-    const hotkeys = useMemo<HotkeyItem[]>(() => homeKeyboardShortcut && validateKeyboardShortcut(homeKeyboardShortcut, 'MenuCardNavBarPanel homeKeyboardShortcut')
-        ? [[homeKeyboardShortcut, () => navigateToRoute(homePath)]]
-        : [],
-        [homeKeyboardShortcut, homePath]);
-
-    useHotkeys(hotkeys, triggerShortcutsOnInputs ? HOTKEYS_IGNORE_NONE : HOTKEYS_IGNORE_INPUTS);
 
     return (
         <Navbar
@@ -115,7 +98,6 @@ export function MenuCardNavBarPanel(props: MenuCardNavBarPanelProps) {
                         label={searchLabel!}
                         active={false}
                         onClick={() => search.openSpotlight()}
-                        keyboardShortcut={searchKeyboardShortcut}
                         brandColor={brandColor}
                         variantStyles={variantStyles}
                         themeFunctions={themeFunctions}
@@ -128,7 +110,6 @@ export function MenuCardNavBarPanel(props: MenuCardNavBarPanelProps) {
                         label={homeLabel!}
                         active={activePath === homePath}
                         href={normalizeRouteURL(homePath)}
-                        keyboardShortcut={homeKeyboardShortcut}
                         brandColor={brandColor}
                         variantStyles={variantStyles}
                         themeFunctions={themeFunctions}
@@ -142,7 +123,6 @@ export function MenuCardNavBarPanel(props: MenuCardNavBarPanelProps) {
                             label={item.label}
                             active={rootPath === item.ID}
                             href={normalizeRouteURL(item.menuPath || '')}
-                            keyboardShortcut={item.keyboardShortcut}
                             brandColor={brandColor}
                             variantStyles={variantStyles}
                             themeFunctions={themeFunctions}

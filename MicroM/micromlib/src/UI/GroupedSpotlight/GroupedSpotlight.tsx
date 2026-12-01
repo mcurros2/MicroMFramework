@@ -1,18 +1,22 @@
 import { useComponentDefaultProps } from "@mantine/core";
+import { HotkeyItem, useHotkeys } from "@mantine/hooks";
 import { SpotlightAction, SpotlightProvider, SpotlightProviderProps } from "@mantine/spotlight";
 import { ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import { validateKeyboardShortcut } from "../Core/KeyboardShortcut";
 import { caseInsensitveAccentInsensitiveFilter } from "../Menu/caseInsensitveAccentInsensitiveFilter";
 import { GroupedSpotlightAction } from "./GroupedSpotlightAction";
 import { GroupedSpotlightFooter, GroupedSpotlightFooterProps } from "./GroupedSpotlightFooter";
 import { GroupedSpotlightGroup, GroupedSpotlightGroups, GroupedSpotlightGroupsProps } from "./GroupedSpotlightGroups";
 import { GroupedSpotlightNothingFound, GroupedSpotlightNothingFoundProps } from "./GroupedSpotlightNothingFound";
 import { GroupedSpotlightScrollArea } from "./GroupedSpotlightScrollArea";
+import { GROUPED_SPOTLIGHT_SHORTCUTS_GROUP, GroupedSpotlightShortcutAction } from "./GroupedSpotlightShortcuts";
 
 export interface GroupedSpotlightProps extends Omit<SpotlightProviderProps, 'actionsWrapperComponent'> {
     showGroups?: boolean,
     showFooter?: boolean,
     resetGroupOnClose?: boolean,
-    groupsProps?: Partial<Omit<GroupedSpotlightGroupsProps, 'groups' | 'total' | 'activeGroup' | 'onGroupChange'>>,
+    shortcutActions?: GroupedSpotlightShortcutAction[],
+    groupsProps?: Partial<Omit<GroupedSpotlightGroupsProps, 'groups' | 'total' | 'shortcutsCount' | 'activeGroup' | 'onGroupChange'>>,
     footerProps?: GroupedSpotlightFooterProps,
     nothingFoundProps?: Omit<GroupedSpotlightNothingFoundProps, 'query' | 'activeGroup'>
 }
@@ -30,22 +34,39 @@ export const GroupedSpotlightDefaultProps: Partial<GroupedSpotlightProps> = {
     tagsToIgnore: []
 };
 
-const EMPTY_FOOTER_PROPS: GroupedSpotlightFooterProps = {};
-
-const filterByGroup = (actions: SpotlightAction[], group: string | null) =>
-    group === null ? actions : actions.filter(action => action.group === group);
+const filterByGroup = (actions: SpotlightAction[], group: string | null) => {
+    if (group === null) return actions;
+    if (group === GROUPED_SPOTLIGHT_SHORTCUTS_GROUP) return actions.filter(action => action.keyboardShortcut);
+    return actions.filter(action => action.group === group);
+};
 
 
 export function GroupedSpotlight(props: GroupedSpotlightProps) {
     const {
-        actions, filter, query: queryProp, onQueryChange, onSpotlightClose, nothingFoundMessage,
-        showGroups, showFooter, resetGroupOnClose, groupsProps, footerProps: footerPropsProp, nothingFoundProps, shortcut, children, ...others
+        actions: actionsProp, shortcutActions, filter, query: queryProp, onQueryChange, onSpotlightClose, nothingFoundMessage,
+        showGroups, showFooter, resetGroupOnClose, groupsProps, footerProps: footerPropsProp, nothingFoundProps, shortcut, tagsToIgnore,
+        children, ...others
     } = useComponentDefaultProps('GroupedSpotlight', GroupedSpotlightDefaultProps, props);
+
+    // The shortcut actions are regular actions without a group: they show up in "All" and in the shortcuts group
+    const actions = useMemo<SpotlightAction[]>(
+        () => shortcutActions && shortcutActions.length > 0 ? [...actionsProp, ...shortcutActions] : actionsProp,
+        [actionsProp, shortcutActions]
+    );
+
+    const shortcutHotkeys = useMemo<HotkeyItem[]>(
+        () => (shortcutActions ?? [])
+            .filter(action => validateKeyboardShortcut(action.keyboardShortcut, `GroupedSpotlight shortcut action ${action.id}`))
+            .map(action => [action.keyboardShortcut, () => action.onTrigger()]),
+        [shortcutActions]
+    );
+
+    useHotkeys(shortcutHotkeys, tagsToIgnore);
 
     // The footer shows the shortcut that opens the spotlight (the first one when there are several)
     const footerShortcut = (Array.isArray(shortcut) ? shortcut[0] : shortcut) ?? undefined;
     const footerProps = useMemo(
-        () => ({ shortcut: footerShortcut, ...(footerPropsProp ?? EMPTY_FOOTER_PROPS) }),
+        () => ({ shortcut: footerShortcut, ...(footerPropsProp ?? {}) }),
         [footerShortcut, footerPropsProp]
     );
 
@@ -78,6 +99,13 @@ export function GroupedSpotlight(props: GroupedSpotlightProps) {
         return groupNames.map(name => ({ name, count: counts.get(name) ?? 0 }));
     }, [matches, groupNames]);
 
+    // undefined when no action has a keyboard shortcut: the shortcuts pill is not shown
+    const hasShortcuts = useMemo(() => actions.some(action => action.keyboardShortcut), [actions]);
+    const shortcutsCount = useMemo(
+        () => hasShortcuts ? filterByGroup(matches, GROUPED_SPOTLIGHT_SHORTCUTS_GROUP).length : undefined,
+        [hasShortcuts, matches]
+    );
+
     const visible = useMemo(() => filterByGroup(matches, activeGroup), [matches, activeGroup]);
 
     // Spotlight filters on every render: it gets the list already computed here, so the actions are filtered once
@@ -90,8 +118,8 @@ export function GroupedSpotlight(props: GroupedSpotlightProps) {
     // Spotlight renders the actions wrapper and only passes children to it. The wrapper is created once (a new
     // component on every render would remount the actions list) and reads the current data from this ref. The ref is
     // written in the same render that re-renders Spotlight (query and filter change), so the wrapper never sees stale data.
-    const wrapperData = useRef({ groups, total: matches.length, activeGroup, showGroups, showFooter, groupsProps, footerProps });
-    wrapperData.current = { groups, total: matches.length, activeGroup, showGroups, showFooter, groupsProps, footerProps };
+    const wrapperData = useRef({ groups, total: matches.length, shortcutsCount, activeGroup, showGroups, showFooter, groupsProps, footerProps });
+    wrapperData.current = { groups, total: matches.length, shortcutsCount, activeGroup, showGroups, showFooter, groupsProps, footerProps };
 
     const ActionsWrapper = useMemo(() => function GroupedSpotlightActions({ children: actionsList }: { children: ReactNode }) {
         const data = wrapperData.current;
@@ -102,11 +130,14 @@ export function GroupedSpotlight(props: GroupedSpotlightProps) {
                         {...data.groupsProps}
                         groups={data.groups}
                         total={data.total}
+                        shortcutsCount={data.shortcutsCount}
                         activeGroup={data.activeGroup}
                         onGroupChange={setActiveGroup}
                     />
                 }
-                {actionsList}
+                <div style={{ display: 'contents' }} data-shortcuts-first={data.activeGroup === GROUPED_SPOTLIGHT_SHORTCUTS_GROUP || undefined}>
+                    {actionsList}
+                </div>
                 {data.showFooter && <GroupedSpotlightFooter {...data.footerProps} />}
             </>
         );
@@ -117,6 +148,7 @@ export function GroupedSpotlight(props: GroupedSpotlightProps) {
             {...others}
             actions={actions}
             shortcut={shortcut}
+            tagsToIgnore={tagsToIgnore}
             filter={groupFilter}
             query={query}
             onQueryChange={handleQueryChange}

@@ -1,15 +1,18 @@
 // Parcel builds the types file by file and doesn't pick up ambient declarations by itself
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference
 /// <reference path="./mantineSpotlightStyles.d.ts" />
-import { Center, createStyles, Group, Highlight, Text, UnstyledButton } from "@mantine/core";
+import { Center, createStyles, Group, Highlight, rem, Text, UnstyledButton } from "@mantine/core";
 import { SpotlightActionProps } from "@mantine/spotlight";
 import useStyles from "@mantine/spotlight/esm/DefaultAction/DefaultAction.styles";
 import { KeyboardShortcutLabel, useKeyboardShortcutKeys } from "../Core/KeyboardShortcut";
 
-// Only what Mantine's action doesn't have: the keyboard shortcut at the end of the row
+// The actions wrapper of GroupedSpotlight sets data-shortcuts-first while the shortcuts group is the active one
 const useShortcutStyles = createStyles({
     actionBody: { flex: 1, minWidth: 0 },
-    actionShortcut: { flexShrink: 0 }
+    actionShortcut: {
+        flexShrink: 0,
+        '[data-shortcuts-first] &': { order: -1, width: rem(112) }
+    }
 });
 
 /** Mantine's spotlight action (same markup and styles) plus the keyboard shortcut of the action, when it has one */

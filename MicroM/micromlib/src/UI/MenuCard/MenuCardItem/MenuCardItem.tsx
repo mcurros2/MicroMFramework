@@ -1,6 +1,5 @@
-import { Anchor, AnchorProps, Box, BoxProps, Card, CardProps, CSSObject, DefaultMantineColor, DefaultProps, getSize, Group, GroupProps, MantineNumberSize, MantineSize, packSx, SimpleGrid, SimpleGridProps, Stack, Text, Title, TitleOrder, TitleProps, Tooltip, useComponentDefaultProps, useMantineTheme } from "@mantine/core";
+import { Anchor, AnchorProps, Box, BoxProps, Card, CardProps, CSSObject, DefaultMantineColor, DefaultProps, getSize, Group, GroupProps, MantineNumberSize, MantineSize, packSx, SimpleGrid, SimpleGridProps, Stack, Text, Title, TitleOrder, TitleProps, useComponentDefaultProps, useMantineTheme } from "@mantine/core";
 import { ComponentType, Fragment, isValidElement, PropsWithChildren, ReactNode } from "react";
-import { KeyboardShortcutLabel, useKeyboardShortcutKeys } from "../../Core/KeyboardShortcut";
 import { MenuItem } from "../../Menu/MenuItem";
 import { navigateToRoute, normalizeRouteURL } from "../../Router/MicroMRouterState";
 
@@ -183,34 +182,6 @@ export function MenuCardItem<TContainerProps extends DefaultProps = DefaultProps
 
     const title = <Title {...titleProps} order={titleOrder} color={theme.colorScheme === 'light' ? titleColorLight : titleColorDark}>{item.label}</Title>;
 
-    const shortcutKeys = useKeyboardShortcutKeys(item.keyboardShortcut);
-
-    const iconAndTitle = navigationMode === 'navigateOnTitleClick' ? (
-        // a single link for icon and title: it takes over the header alignment and spacing between them
-        <Anchor
-            {...titleAnchorProps}
-            href={normalizeRouteURL(itemRoute)}
-            sx={[
-                (t) => ({
-                    display: 'flex',
-                    alignItems: headerProps?.align,
-                    gap: getSize({ size: (headerProps?.spacing ?? headerSpacing)!, sizes: t.spacing }),
-                    minWidth: 0,
-                }),
-                ...packSx(titleAnchorProps?.sx)
-            ]}
-        >
-            {icon}
-            {title}
-        </Anchor>
-    ) : (
-        // the keyboard shortcut tooltip needs a single element for icon and title
-        <Group spacing={headerProps?.spacing ?? headerSpacing} align={headerProps?.align} noWrap>
-            {icon}
-            {title}
-        </Group>
-    );
-
     return (
         <Card
             key={`cir${item.ID}`}
@@ -221,7 +192,30 @@ export function MenuCardItem<TContainerProps extends DefaultProps = DefaultProps
             sx={[{ '&:hover': hoverStyles }, ...packSx(sx)]}
         >
             <Group spacing={headerSpacing} {...headerProps}>
-                {shortcutKeys ? <Tooltip label={<KeyboardShortcutLabel keys={shortcutKeys} />} withinPortal>{iconAndTitle}</Tooltip> : iconAndTitle}
+                {navigationMode === 'navigateOnTitleClick' ? (
+                    // a single link for icon and title: it takes over the header alignment and spacing between them
+                    <Anchor
+                        {...titleAnchorProps}
+                        href={normalizeRouteURL(itemRoute)}
+                        sx={[
+                            (t) => ({
+                                display: 'flex',
+                                alignItems: headerProps?.align,
+                                gap: getSize({ size: (headerProps?.spacing ?? headerSpacing)!, sizes: t.spacing }),
+                                minWidth: 0,
+                            }),
+                            ...packSx(titleAnchorProps?.sx)
+                        ]}
+                    >
+                        {icon}
+                        {title}
+                    </Anchor>
+                ) : (
+                    <>
+                        {icon}
+                        {title}
+                    </>
+                )}
                 {!hasShortcuts && noShortcutsIndicator}
             </Group>
             {(hasDescription || hasShortcuts) &&
