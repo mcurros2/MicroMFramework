@@ -8,18 +8,14 @@ import { KeyboardShortcutLabel, useKeyboardShortcutKeys } from "../Core/Keyboard
 
 // The actions wrapper of GroupedSpotlight sets data-shortcuts-first while the shortcuts group is the active one
 const useShortcutStyles = createStyles({
-    actionBody: { flex: 1, minWidth: 0 },
-    actionShortcut: {
-        flexShrink: 0,
-        '[data-shortcuts-first] &': { order: -1, width: rem(112) }
-    }
+    actionShortcut: { '[data-shortcuts-first] &': { order: -1, width: rem(112) } }
 });
 
 /** Mantine's spotlight action (same markup and styles) plus the keyboard shortcut of the action, when it has one */
 export function GroupedSpotlightAction(props: SpotlightActionProps) {
     const { action, styles, classNames, hovered, onTrigger, highlightQuery, highlightColor, query, radius, ...others } = props;
 
-    const { classes, cx } = useStyles({ radius }, { styles, classNames, name: 'Spotlight' });
+    const { classes } = useStyles({ radius }, { styles, classNames, name: 'Spotlight' });
     const { classes: shortcutClasses } = useShortcutStyles(undefined, { styles, classNames, name: 'Spotlight' });
 
     const shortcutKeys = useKeyboardShortcutKeys(action.keyboardShortcut);
@@ -35,7 +31,7 @@ export function GroupedSpotlightAction(props: SpotlightActionProps) {
         >
             <Group noWrap>
                 {action.icon && <Center className={classes.actionIcon} data-hovered={hovered || undefined}>{action.icon}</Center>}
-                <div className={cx(classes.actionBody, shortcutClasses.actionBody)}>
+                <div className={classes.actionBody} style={{ flex: 1 }}>
                     <Highlight highlightColor={highlightColor} className={classes.actionHighlight} highlight={highlightQuery ? query : ''}>
                         {action.title}
                     </Highlight>
