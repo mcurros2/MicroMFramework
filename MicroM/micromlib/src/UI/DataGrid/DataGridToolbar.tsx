@@ -71,6 +71,7 @@ export interface DataGridToolbarOptions {
     filtersTitle?: string,
     editFiltersLabel?: string,
     clearFiltersLabel?: string,
+    applyFiltersLabel?: string,
 
     filtersAccordionVariant?: AccordionVariant,
 
@@ -110,6 +111,7 @@ export const DataGridToolbarDefaultProps: Partial<DataGridToolbarOptions> = {
 
     editFiltersLabel: "Edit filters",
     clearFiltersLabel: "Clear filters",
+    applyFiltersLabel: "Apply",
 
 }
 
@@ -128,7 +130,7 @@ export function DataGridToolbar(props: DataGridToolbarOptions) {
         filtersDescription, setFiltersDescription, initialColumnFilters, filtersTitle,
         editFiltersLabel, clearFiltersLabel, filtersAccordionVariant, filtersBadgeVariant,
         showSearchInput, showSelectRowsButton, showColumnsConfig, configMenuOpened, setConfigMenuOpened,
-        configMenuDropdown, maxSearchTerms, splitSearchTerms
+        configMenuDropdown, maxSearchTerms, splitSearchTerms, applyFiltersLabel
     } = useComponentDefaultProps('DataGridToolbar', DataGridToolbarDefaultProps, props);
 
     const theme = useMantineTheme();
@@ -141,7 +143,7 @@ export function DataGridToolbar(props: DataGridToolbarOptions) {
 
     const filtersAPI = useDataGridToolbarFilters({
         filterValues, setFilterValues, filtersDescription, setFiltersDescription, client: client, parentKeys, FiltersEntity, setSearchData, setSearchText, onRefreshClick, searchData, onSearchTextChange,
-        filtersFormSize, visibleFilters, initialColumnFilters, filterInputRef, splitSearchTerms: effectiSplitSearchTerms
+        filtersFormSize, visibleFilters, initialColumnFilters, filterInputRef, applyFiltersLabel, splitSearchTerms: effectiSplitSearchTerms
     });
 
     const appliedFiltersCount = filtersAPI.filtersDescription ? Object.values(filtersAPI.filtersDescription).filter(value => value?.toString() !== '').length : 0;

@@ -6,10 +6,12 @@ import { DataViewFormWithFilters, DataViewFormWithFiltersProps } from "./DataVie
 import { DataViewPanelDefaultProps, DataViewPanelProps } from "./DataViewPanel";
 
 export type DataViewPanelWithFiltersProps = DataViewPanelProps
-    & Pick<DataViewFormWithFiltersProps, 'filterActionMode' | 'filtersAccordionProps' | 'DataViewContainer' | 'dataViewContainerProps'>;
+    & Pick<DataViewFormWithFiltersProps, 'filterActionMode' | 'applyFiltersLabel' | 'showClearFilters' | 'clearFiltersLabel' | 'filtersAccordionProps' | 'DataViewContainer' | 'dataViewContainerProps'>;
 
 export const DataViewPanelWithFiltersDefaultProps: Partial<DataViewPanelWithFiltersProps> = {
     ...DataViewPanelDefaultProps,
+    filterActionMode: 'ApplyButton',
+    showClearFilters: true,
     filtersAccordionProps: { defaultValue: FiltersAccordionItemValue },
 }
 

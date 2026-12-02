@@ -1,5 +1,5 @@
 import { MicroMClient, ValuesObject } from "../../client";
-import { ColumnsObject, Entity, EntityDefinition, setValues, SYSTEM_COLUMNS_NAMES } from "../../Entity";
+import { ColumnsObject, Entity, EntityDefinition, getOrderedCompoundKeyMappings, setValues, SYSTEM_COLUMNS_NAMES } from "../../Entity";
 import type { EntityGridBuilderProps } from "../GetEntity/GetEntity";
 
 export type FilterActionMode = 'ApplyButton' | 'OnValuesChange';
@@ -11,7 +11,7 @@ export interface FilterValuesAndDescription {
     description: ValuesObject,
 }
 
-export function getFilterValuesAndDescription(columns: ColumnsObject, visibleFilters?: string[]): FilterValuesAndDescription {
+export function getFilterValuesAndDescription(columns: ColumnsObject, visibleFilters?: string[], excludedDescriptions?: string[]): FilterValuesAndDescription {
     const values: ValuesObject = {};
     const description: ValuesObject = {};
     for (const col_name in columns) {
@@ -21,12 +21,22 @@ export function getFilterValuesAndDescription(columns: ColumnsObject, visibleFil
         const value = col.value;
         values[col_name] = value;
         if (visibleFilters === undefined || visibleFilters.includes(col_name)) {
-            if (value && (value !== col.defaultValue)) {
+            if (value && (value !== col.defaultValue) && !excludedDescriptions?.includes(col_name)) {
                 description[col.prompt] = col.valueDescription || value;
             }
         }
     }
     return { values, description };
+}
+
+/** Columns of each compound lookup except the last one, so the lookup is described as a single filter */
+export function getCompoundLookupsPrefixColumns(entity: Entity<EntityDefinition>) {
+    return Object.values(entity.def.lookups).flatMap(lookup => {
+        if (!lookup.compoundKeyGroupName) return [];
+        const lookupDef = lookup.entityConstructor(entity.API.client).def;
+        const group = lookupDef.views[lookup.view ?? lookupDef.standardView() ?? '']?.compoundKeyGroups?.[lookup.compoundKeyGroupName];
+        return group ? getOrderedCompoundKeyMappings(group).slice(0, -1).map(([columnName]) => columnName) : [];
+    });
 }
 
 export function addFiltersEntity<T extends EntityGridBuilderProps>(builder: T, client: MicroMClient, parentKeys?: ValuesObject) {

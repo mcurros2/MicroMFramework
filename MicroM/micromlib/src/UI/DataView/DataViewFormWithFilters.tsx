@@ -1,6 +1,7 @@
 import { Card, CardProps, Stack, useComponentDefaultProps } from "@mantine/core";
 import { ComponentType } from "react";
 import { Entity, EntityDefinition } from "../../Entity";
+import { ApplyFiltersDefaultLabel } from "../AutoFiltersForm";
 import { FiltersAccordion, FiltersAccordionProps } from "../Filters/FiltersAccordion";
 import { useViewFilters } from "../Filters/useViewFilters";
 import { FilterActionMode } from "../Filters/viewFiltersFunctions";
@@ -10,6 +11,9 @@ import { DataViewProps } from "./DataView.types";
 export interface DataViewFormWithFiltersProps extends DataViewProps {
     filtersEntity?: Entity<EntityDefinition>,
     filterActionMode?: FilterActionMode,
+    applyFiltersLabel?: string,
+    showClearFilters?: boolean,
+    clearFiltersLabel?: string,
     filtersAccordionProps?: Omit<FiltersAccordionProps, 'children' | 'appliedFiltersCount'>,
     DataViewContainer?: ComponentType<CardProps>,
     dataViewContainerProps?: Omit<CardProps, 'children'>,
@@ -17,17 +21,19 @@ export interface DataViewFormWithFiltersProps extends DataViewProps {
 
 export const DataViewFormWithFiltersDefaultProps: Partial<DataViewFormWithFiltersProps> = {
     filterActionMode: 'ApplyButton',
+    applyFiltersLabel: ApplyFiltersDefaultLabel,
+    clearFiltersLabel: 'Clear Filters',
     DataViewContainer: Card,
     dataViewContainerProps: { h: '100%', mih: '15rem' },
 }
 
 export function DataViewFormWithFilters(props: DataViewFormWithFiltersProps) {
     const {
-        filtersEntity, filterActionMode, filtersAccordionProps, DataViewContainer, dataViewContainerProps,
+        filtersEntity, filterActionMode, applyFiltersLabel, showClearFilters, clearFiltersLabel, filtersAccordionProps, DataViewContainer, dataViewContainerProps,
         visibleFilters, showFiltersButton, showAppliedFilters, ...viewProps
     } = useComponentDefaultProps('DataViewFormWithFilters', DataViewFormWithFiltersDefaultProps, props);
 
-    const { filterValues, appliedFiltersCount, filtersForm } = useViewFilters(filtersEntity, visibleFilters, filterActionMode);
+    const { filterValues, appliedFiltersCount, filtersForm } = useViewFilters({ filtersEntity, visibleFilters, filterActionMode, applyFiltersLabel, showClearFilters, clearFiltersLabel });
 
     return (
         <Stack h="100%" spacing="sm">

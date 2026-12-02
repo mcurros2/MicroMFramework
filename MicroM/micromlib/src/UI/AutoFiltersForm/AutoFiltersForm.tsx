@@ -15,7 +15,7 @@ export function AutoFiltersForm(props: FormOptions<Entity<EntityDefinition>>) {
 
 
     return (
-        <EntityForm {...rest} formAPI={formAPI} OKText={ApplyFiltersDefaultLabel}>
+        <EntityForm OKText={ApplyFiltersDefaultLabel} {...rest} formAPI={formAPI}>
             <Stack>
                 <AutoFormFields entity={entity} entityForm={formAPI} />
             </Stack>

@@ -6,10 +6,12 @@ import { DataGridFormWithFilters, DataGridFormWithFiltersProps } from "./DataGri
 import { DataGridPanelDefaultProps, DataGridPanelProps } from "./DataGridPanel";
 
 export type DataGridPanelWithFiltersProps = DataGridPanelProps
-    & Pick<DataGridFormWithFiltersProps, 'filterActionMode' | 'filtersAccordionProps' | 'DataGridContainer' | 'dataGridContainerProps'>;
+    & Pick<DataGridFormWithFiltersProps, 'filterActionMode' | 'applyFiltersLabel' | 'showClearFilters' | 'clearFiltersLabel' | 'filtersAccordionProps' | 'DataGridContainer' | 'dataGridContainerProps'>;
 
 export const DataGridPanelWithFiltersDefaultProps: Partial<DataGridPanelWithFiltersProps> = {
     ...DataGridPanelDefaultProps,
+    filterActionMode: 'ApplyButton',
+    showClearFilters: true,
     filtersAccordionProps: { defaultValue: FiltersAccordionItemValue },
 }
 

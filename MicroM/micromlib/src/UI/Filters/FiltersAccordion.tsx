@@ -6,22 +6,26 @@ export const FiltersAccordionItemValue = 'filters';
 
 export interface FiltersAccordionProps extends Omit<AccordionProps<false>, 'children'>, PropsWithChildren {
     appliedFiltersCount?: number,
+    /** Title without applied filters or with more than one */
     filtersTitle?: string,
+    /** Title with exactly one applied filter */
+    filterTitle?: string,
 }
 
 export const FiltersAccordionDefaultProps: Partial<FiltersAccordionProps> = {
     variant: 'separated',
     filtersTitle: 'Filters',
+    filterTitle: 'Filter',
 }
 
 export function FiltersAccordion(props: FiltersAccordionProps) {
-    const { appliedFiltersCount, filtersTitle, children, ...rest } = useComponentDefaultProps('FiltersAccordion', FiltersAccordionDefaultProps, props);
+    const { appliedFiltersCount, filtersTitle, filterTitle, children, ...rest } = useComponentDefaultProps('FiltersAccordion', FiltersAccordionDefaultProps, props);
 
     return (
         <Accordion {...rest}>
             <Accordion.Item value={FiltersAccordionItemValue}>
                 <Accordion.Control icon={<IconFilter size="1rem" />}>
-                    {appliedFiltersCount ? `(${appliedFiltersCount}) ` : ''}{filtersTitle}
+                    {appliedFiltersCount ? `(${appliedFiltersCount}) ` : ''}{appliedFiltersCount === 1 ? filterTitle : filtersTitle}
                 </Accordion.Control>
                 <Accordion.Panel>
                     {children}

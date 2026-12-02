@@ -2,6 +2,7 @@ import { MantineNumberSize, SelectItem } from "@mantine/core";
 import { Dispatch, RefObject, SetStateAction, useCallback, useEffect, useState } from "react";
 import { MicroMClient, ValuesObject } from "../../client";
 import { ColumnsObject, EntityConstructor, setValues } from "../../Entity";
+import { ApplyFiltersDefaultLabel } from "../AutoFiltersForm/AutoFiltersForm";
 import { useOpenForm } from "../Core";
 import { getFilterValuesAndDescription, setFiltersEntityValues } from "../Filters/viewFiltersFunctions";
 
@@ -25,6 +26,7 @@ export interface UseDataGridToolbarFiltersProps {
 
     initialColumnFilters?: ColumnsObject,
     filterInputRef: RefObject<HTMLInputElement>,
+    applyFiltersLabel?: string,
 
     /** When true, the typed text is split into one search term per word. Text between double quotes is kept as a single term */
     splitSearchTerms?: boolean,
@@ -45,7 +47,7 @@ export function useDataGridToolbarFilters(props: UseDataGridToolbarFiltersProps)
         filterValues, setFilterValues, client,
         parentKeys, FiltersEntity, setSearchData, setSearchText, onRefreshClick, onSearchTextChange,
         searchData, filtersFormSize, visibleFilters, filtersDescription, setFiltersDescription, initialColumnFilters,
-        filterInputRef, splitSearchTerms
+        filterInputRef, applyFiltersLabel, splitSearchTerms
     } = props;
 
     const openFilters = useOpenForm();
@@ -72,14 +74,14 @@ export function useDataGridToolbarFilters(props: UseDataGridToolbarFiltersProps)
         await openFilters({
             entity: filter_entity,
             initialFormMode: 'add',
-            OKText: 'Apply',
+            OKText: applyFiltersLabel || ApplyFiltersDefaultLabel,
             modalFormSize: filtersFormSize,
             onModalSaved: async () => {
                 updateFilterValuesAndDescription(filter_entity.def.columns);
             }
         });
 
-    }, [FiltersEntity, client, filterValues, filtersDescription, filtersFormSize, openFilters, parentKeys, updateFilterValuesAndDescription]);
+    }, [FiltersEntity, client, filterValues, filtersDescription, filtersFormSize, openFilters, parentKeys, updateFilterValuesAndDescription, applyFiltersLabel]);
 
     // Search
     const [queryText, setQueryText] = useState<string>('');
