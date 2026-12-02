@@ -110,6 +110,15 @@ export function useCompoundLookup({
     const prefixValues = bindingColumns.slice(0, -1).map(column => entityForm.form.values[column]?.toString() ?? '');
     const keyPrefix = editLastLevelOnly ? `${prefixValues.join(separator)}${separator}` : '';
 
+    // The form can be changed outside this control (i.e. clearing filters): a described result that no longer matches the form is stale
+    const bindingKey = composeCompoundKey(bindingColumns.map(column => entityForm.form.values[column]), context.group);
+    const lookupResultIsStale = !!lookupResult?.description && !lookupResult.error && lookupResult.key !== bindingKey;
+
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (lookupResultIsStale) setLookupResult(undefined);
+    }, [lookupResultIsStale]);
+
     // This effect synchronizes the displayed compound value with authoritative form state.
     useEffect(() => {
         // Read the values here because CompoundLookup registers every binding column in an
@@ -382,5 +391,5 @@ export function useCompoundLookup({
         },
     } as ReturnType<UseFormReturnType<ValuesObject>['getInputProps']>;
 
-    return { status, lookupResult, lookupInputProps, onBlur, keyPrefix };
+    return { status, lookupResult: lookupResultIsStale ? undefined : lookupResult, lookupInputProps, onBlur, keyPrefix };
 }

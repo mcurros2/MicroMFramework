@@ -26,7 +26,6 @@ export function useViewFilters({ filtersEntity, visibleFilters, filterActionMode
         disableOKIfNotDirty: false,
         filterActionMode,
         onSaved: () => setFilters(getFilterValuesAndDescription(filtersEntity.def.columns, visibleFilters, getCompoundLookupsPrefixColumns(filtersEntity))),
-        onCancel: () => setFilters({}),
     }) : Promise.resolve(null), [filtersEntity, visibleFilters, filterActionMode, applyFiltersLabel, showClearFilters, clearFiltersLabel]);
 
     const contentState = useState<ReactNode>();
