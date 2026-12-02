@@ -12,6 +12,7 @@ export const DataViewPanelWithFiltersDefaultProps: Partial<DataViewPanelWithFilt
     filterActionMode: 'ApplyButton',
     showClearFilters: true,
     filtersAccordionProps: { defaultValue: FiltersAccordionItemValue },
+    showOpenInModalButton: false
 }
 
 export function DataViewPanelWithFilters(props: DataViewPanelWithFiltersProps) {

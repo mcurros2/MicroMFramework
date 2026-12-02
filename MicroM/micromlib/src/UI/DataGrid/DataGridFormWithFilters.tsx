@@ -28,6 +28,7 @@ export const DataGridFormWithFiltersDefaultProps: Partial<DataGridFormWithFilter
     clearFiltersLabel: 'Clear Filters',
     DataGridContainer: Card,
     dataGridContainerProps: { h: '100%', mih: '15rem' },
+    showOpenInModalButton: false
 }
 
 export function DataGridFormWithFilters(props: DataGridFormWithFiltersProps) {

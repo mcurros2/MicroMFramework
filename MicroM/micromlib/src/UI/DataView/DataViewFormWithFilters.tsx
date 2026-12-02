@@ -15,7 +15,7 @@ export interface DataViewFiltersProps {
     clearFiltersLabel?: string,
     filtersAccordionProps?: Omit<FiltersAccordionProps, 'children' | 'appliedFiltersCount'>,
     DataViewContainer?: ComponentType<CardProps>,
-    dataViewContainerProps?: Omit<CardProps, 'children'>,
+    dataViewContainerProps?: Omit<CardProps, 'children'>
 }
 
 export interface DataViewFormWithFiltersProps extends DataViewProps, DataViewFiltersProps {
@@ -28,6 +28,7 @@ export const DataViewFormWithFiltersDefaultProps: Partial<DataViewFormWithFilter
     clearFiltersLabel: 'Clear Filters',
     DataViewContainer: Card,
     dataViewContainerProps: { h: '100%', mih: '15rem' },
+    showOpenInModalButton: false
 }
 
 export function DataViewFormWithFilters(props: DataViewFormWithFiltersProps) {

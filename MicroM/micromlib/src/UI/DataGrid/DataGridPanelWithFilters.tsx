@@ -12,6 +12,7 @@ export const DataGridPanelWithFiltersDefaultProps: Partial<DataGridPanelWithFilt
     filterActionMode: 'ApplyButton',
     showClearFilters: true,
     filtersAccordionProps: { defaultValue: FiltersAccordionItemValue },
+    showOpenInModalButton: false
 }
 
 export function DataGridPanelWithFilters(props: DataGridPanelWithFiltersProps) {

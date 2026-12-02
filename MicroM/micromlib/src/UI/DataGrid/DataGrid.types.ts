@@ -90,7 +90,9 @@ export interface DataGridProps extends UseEntityUIProps {
     initialHiddenColumns?: number[],
 
     showSelectRowsButton?: boolean,
-    initialSelectRowsToggle?: boolean
+    initialSelectRowsToggle?: boolean,
+
+    showOpenInModalButton?: boolean
 }
 
 export type DataGridSelectionKeys = ValuesObject[]

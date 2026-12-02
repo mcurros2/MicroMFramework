@@ -1,9 +1,9 @@
-import { Box, Group, Select, SelectItem, Space, Text, useComponentDefaultProps, useMantineTheme } from "@mantine/core";
+import { Box, Card, Group, Select, SelectItem, Space, Text, useComponentDefaultProps, useMantineTheme } from "@mantine/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { areValuesObjectsEqual } from "../../Entity";
-import { AlertError, FakeProgressBar, getInitialSearchData, useExecuteView, useFirstVisible, useViewState } from "../../UI/Core";
+import { AlertError, FakeProgressBar, getInitialSearchData, useExecuteView, useFirstVisible, useModal, useViewState } from "../../UI/Core";
 import { getSelectedRowsLabel, getViewErrorMessage } from "../Core/dataViewLabels";
-import { DataViewLimitData } from "../DataView/DataView.types";
+import { DataViewLimit, DataViewLimitData } from "../DataView/DataView.types";
 import { Grid } from "../Grid";
 import { DataGridProps } from "./DataGrid.types";
 import { DataGridActionsToolbar } from "./DataGridActionsToolbar";
@@ -66,11 +66,14 @@ export const DataGridDefaultProps: Partial<DataGridProps> = {
     withModalFullscreenButton: true,
     showSelectRowsButton: true,
     initialSelectRowsToggle: false,
-    splitSearchTerms: true
+    splitSearchTerms: true,
+    showOpenInModalButton: true
 }
 
 export function DataGrid(props: DataGridProps) {
     props = useComponentDefaultProps('DataGrid', DataGridDefaultProps, props);
+
+    const ownProps = props;
 
     const { executeRetainedSearch, ...retainedSearchProps } = useRetainedSearch({
         retainSearch: props.retainSearch,
@@ -87,10 +90,12 @@ export function DataGrid(props: DataGridProps) {
         labels, columnsOverrides, toolbarSize, viewName, showActions, renderOnlyWhenVisible, filtersFormSize, parentKeys, search,
         limit, parentFormAPI, showToolbar, showActionsToolbar, enableImport, setInitialFiltersFromColumns, visibleFilters, formMode,
         showColumnsConfigMenu, showSelectRowsButton, maxSearchTerms, minGridHeight, refreshOnInit, onSearch, onSearchTextChange,
-        addActionName, editActionName, deleteActionName, viewActionName, splitSearchTerms, filterValues, showFiltersButton, showAppliedFilters
+        addActionName, editActionName, deleteActionName, viewActionName, splitSearchTerms, filterValues, showFiltersButton, showAppliedFilters,
+        showOpenInModalButton
     } = props;
 
     const theme = useMantineTheme();
+    const modals = useModal();
 
     const visibilityDivRef = useRef<HTMLDivElement>(null);
     const isFirstVisible = useFirstVisible(visibilityDivRef);
@@ -121,6 +126,31 @@ export function DataGrid(props: DataGridProps) {
     };
 
     const { isLoading, rows, columns, setColumns } = dataGridAPI;
+
+    const handleOpenInModal = () => {
+        const externalFilters = filterValues ?? viewState.filterValues;
+
+        void modals.open({
+            content:
+                <Card h="calc(100dvh - 6rem)" withBorder>
+                    <DataGrid
+                        {...ownProps}
+                        search={viewState.searchText}
+                        limit={viewState.limitRows as DataViewLimit}
+                        filterValues={externalFilters}
+                        showFiltersButton={externalFilters ? false : showFiltersButton}
+                        initialHiddenColumns={columns?.flatMap((column, index) => column.hidden ? [index] : [])}
+                        initialSelectRowsToggle={dataGridAPI.showSelectCheckbox}
+                        refreshOnInit={executeViewEnabled}
+                        gridHeight="flex-grow"
+                        showOpenInModalButton={false}
+                        autoFocus
+                    />
+                </Card>,
+            modalProps: { size: 'fullscreen', title: entity?.Title },
+            onClosed: () => viewState.setRefresh(prev => !prev),
+        });
+    };
 
     const effectiveColumnOverrides = useMemo(() => {
         if (!entity || !viewName) return columnsOverrides;
@@ -216,6 +246,8 @@ export function DataGrid(props: DataGridProps) {
                             showSelectRowsButton={showSelectRowsButton}
                             showFiltersButton={showFiltersButton}
                             showAppliedFilters={showAppliedFilters}
+
+                            onOpenInModalClick={showOpenInModalButton ? handleOpenInModal : undefined}
                         />
                     }
                     {showActionsToolbar &&

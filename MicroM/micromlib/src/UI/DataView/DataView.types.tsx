@@ -88,6 +88,7 @@ export interface DataViewProps extends Omit<UseEntityUIProps, 'labels'> {
     showFiltersButton?: boolean,
     showSearchInput?: boolean,
     showSelectRowsButton?: boolean,
+    showOpenInModalButton?: boolean,
 
     searchPlaceholder?: string,
     /** When true, the typed text is split into one search term per word. Text between double quotes is kept as a single term */

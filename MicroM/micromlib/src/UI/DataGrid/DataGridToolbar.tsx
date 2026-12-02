@@ -1,6 +1,6 @@
 import { Accordion, ActionIcon, Badge, BadgeVariant, Group, MantineNumberSize, MantineSize, Menu, rem, SelectItem, Stack, Text, useComponentDefaultProps, useMantineTheme } from "@mantine/core";
 import { AccordionVariant } from "@mantine/core/lib/Accordion/Accordion.types";
-import { IconCloudUpload, IconDownload, IconEyeCog, IconFilter, IconFilterOff, IconPencil, IconReload, IconSquareCheck, IconSquareCheckFilled, IconX } from "@tabler/icons-react";
+import { IconBrowserMaximize, IconCloudUpload, IconDownload, IconEyeCog, IconFilter, IconFilterOff, IconPencil, IconReload, IconSquareCheck, IconSquareCheckFilled, IconX } from "@tabler/icons-react";
 import { Dispatch, ReactNode, SetStateAction, useRef } from "react";
 import { MicroMClient, ValuesObject } from "../../client";
 import { ColumnsObject, EntityConstructor } from "../../Entity";
@@ -79,6 +79,9 @@ export interface DataGridToolbarOptions {
     configMenuOpened?: boolean,
     setConfigMenuOpened?: Dispatch<SetStateAction<boolean>>,
     configMenuDropdown?: ReactNode,
+
+    openInModalTooltip?: string,
+    onOpenInModalClick?: () => void,
 }
 
 export const DataGridToolbarDefaultProps: Partial<DataGridToolbarOptions> = {
@@ -94,6 +97,7 @@ export const DataGridToolbarDefaultProps: Partial<DataGridToolbarOptions> = {
     filterTooltip: "Filter items",
     clearFiltersTooltip: "Clear filters",
     importTooltip: "Import data from .CSV file",
+    openInModalTooltip: "View in full screen",
 
     //toolbarOnColor: "green",
     //toolbarOnShade: 8,
@@ -130,7 +134,7 @@ export function DataGridToolbar(props: DataGridToolbarOptions) {
         filtersDescription, setFiltersDescription, initialColumnFilters, filtersTitle,
         editFiltersLabel, clearFiltersLabel, filtersAccordionVariant, filtersBadgeVariant,
         showSearchInput, showSelectRowsButton, showColumnsConfig, configMenuOpened, setConfigMenuOpened,
-        configMenuDropdown, maxSearchTerms, splitSearchTerms, applyFiltersLabel
+        configMenuDropdown, maxSearchTerms, splitSearchTerms, applyFiltersLabel, openInModalTooltip, onOpenInModalClick
     } = useComponentDefaultProps('DataGridToolbar', DataGridToolbarDefaultProps, props);
 
     const theme = useMantineTheme();
@@ -242,6 +246,12 @@ export function DataGridToolbar(props: DataGridToolbarOptions) {
                         onClick={() => {
                             if (onImportClick) onImportClick()
                         }} size={actionIconSize} radius="xl" color={theme.primaryColor} variant={toolbarIconVariant} ><IconCloudUpload size={iconsSize} stroke="1.5" /></ActionIcon>
+                }
+                {onOpenInModalClick &&
+                    <ActionIcon
+                        title={openInModalTooltip}
+                        onClick={onOpenInModalClick}
+                        size={actionIconSize} radius="xl" color={theme.primaryColor} variant={toolbarIconVariant} ><IconBrowserMaximize size={iconsSize} stroke="1.5" /></ActionIcon>
                 }
                 {showColumnsConfig && setConfigMenuOpened && configMenuDropdown &&
                     <Menu opened={configMenuOpened} onChange={setConfigMenuOpened} withinPortal closeOnItemClick={false}>

@@ -1,12 +1,12 @@
-import { Button, Group, Loader, SelectItem, Space, Stack, Text, useComponentDefaultProps } from "@mantine/core";
+import { Button, Group, Loader, Card as MantineCard, SelectItem, Space, Stack, Text, useComponentDefaultProps } from "@mantine/core";
 import { ForwardedRef, forwardRef, useEffect, useState } from "react";
 import { areValuesObjectsEqual } from "../../Entity";
-import { AlertError, getInitialSearchData, useExecuteView, useViewState } from "../Core";
+import { AlertError, getInitialSearchData, useExecuteView, useModal, useViewState } from "../Core";
 import { DataGridToolbar } from "../DataGrid";
 import { DataGridActionsToolbar } from "../DataGrid/DataGridActionsToolbar";
 import { getOverriddenActionLabels } from "../DataGrid/ToolBarFunctions";
 import { useRetainedSearch } from "../DataGrid/useRetainedSearch";
-import { DataViewProps } from "./DataView.types";
+import { DataViewLimit, DataViewProps } from "./DataView.types";
 import { DataViewCardContainer } from "./DataViewCardContainer";
 import { useDataView } from "./useDataView";
 
@@ -61,10 +61,13 @@ export const DataViewDefaultProps: Partial<DataViewProps> = {
     CardRowAlign: "flex-start",
     RowsContainer: Group,
     splitSearchTerms: true,
+    showOpenInModalButton: true,
 }
 
-export const DataView = forwardRef(function DataView(props: DataViewProps, ref: ForwardedRef<HTMLElement> | undefined) {
+export const DataView = forwardRef(function DataViewComponent(props: DataViewProps, ref: ForwardedRef<HTMLElement> | undefined) {
     props = useComponentDefaultProps('DataView', DataViewDefaultProps, props);
+
+    const ownProps = props;
 
     const { executeRetainedSearch, ...retainedSearchProps } = useRetainedSearch({
         retainSearch: props.retainSearch,
@@ -83,8 +86,11 @@ export const DataView = forwardRef(function DataView(props: DataViewProps, ref: 
         showActions, parentKeys, visibleFilters, setInitialFiltersFromColumns, cardHrefRootURL, cardHrefTarget,
         showSearchInput, showSelectRowsButton, showToolbar, showDeleteOnlyWhenMultiselect, parentFormAPI, formMode,
         CardRowAlign, RowsContainer, refreshOnInit, RowsContainerProps, onSearch, onSearchTextChange,
-        addActionName, editActionName, deleteActionName, viewActionName, splitSearchTerms, maxSearchTerms, filterValues
+        addActionName, editActionName, deleteActionName, viewActionName, splitSearchTerms, maxSearchTerms, filterValues,
+        showOpenInModalButton
     } = props;
+
+    const modals = useModal();
 
     const [searchData, setSearchData] = useState<SelectItem[]>(getInitialSearchData(search) ?? []);
 
@@ -110,6 +116,28 @@ export const DataView = forwardRef(function DataView(props: DataViewProps, ref: 
         setExecuteViewEnabled(true);
         onSearch?.(searchText);
         dataViewAPI.handleRefresh(searchText);
+    };
+
+    const handleOpenInModal = () => {
+        const externalFilters = filterValues ?? viewState.filterValues;
+
+        void modals.open({
+            content:
+                <MantineCard withBorder>
+                    <DataView
+                        {...ownProps}
+                        search={viewState.searchText}
+                        limit={viewState.limitRows as DataViewLimit}
+                        filterValues={externalFilters}
+                        showFiltersButton={externalFilters ? false : showFiltersButton}
+                        refreshOnInit={executeViewEnabled}
+                        showOpenInModalButton={false}
+                        autoFocus
+                    />
+                </MantineCard>,
+            modalProps: { size: 'fullscreen', title: entity?.Title },
+            onClosed: () => viewState.setRefresh(prev => !prev),
+        });
     };
 
     const limit_number = parseInt(limit || '0');
@@ -178,6 +206,8 @@ export const DataView = forwardRef(function DataView(props: DataViewProps, ref: 
 
                             visibleFilters={visibleFilters}
                             initialColumnFilters={setInitialFiltersFromColumns && entity ? entity.def.columns : undefined}
+
+                            onOpenInModalClick={showOpenInModalButton ? handleOpenInModal : undefined}
                         />
                     </>
                 }
