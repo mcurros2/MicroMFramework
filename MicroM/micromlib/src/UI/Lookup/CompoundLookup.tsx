@@ -51,6 +51,8 @@ export function CompoundLookup(props: CompoundLookupProps) {
     const labelColor = theme.colorScheme === 'dark' ? theme.colors.dark[0] : theme.colors.gray[9];
     const descriptionColor = theme.colorScheme === 'dark' ? theme.colors.dark[2] : theme.colors.gray[6];
     const { formMode, status } = entityForm;
+    const [showDescription] = entityForm.showDescriptionState;
+    const fieldDescription = showDescription ? (description ?? significantColumn.description) : '';
     const resolvedAutoFocus = resolveFieldAutoFocus(autoFocus, formMode, status.loading);
     const widths = resolveFieldWidths({ maw, miw, maxWidth, minWidth });
 
@@ -62,8 +64,8 @@ export function CompoundLookup(props: CompoundLookupProps) {
                 <Text size={controlSize} weight="500" color={labelColor}>{label ?? significantColumn.prompt}</Text>
                 {(required ?? (!readonly && entityForm.formMode !== 'view' && !significantColumn.hasFlag(EntityColumnFlags.nullable))) && <Text size={controlSize} weight="500" color={theme.colors.red[5]}>*</Text>}
             </Group>
-            {(description ?? significantColumn.description) && <Text style={{ fontSize: `calc(${descriptionSize} - ${rem(2)})`, lineHeight: 1.2 }} color={descriptionColor}>{description ?? significantColumn.description}</Text>}
-            <Group style={(description ?? significantColumn.description) ? { marginTop: `calc(${theme.spacing.xs} / 2)` } : undefined} align="flex-start">
+            {fieldDescription && <Text style={{ fontSize: `calc(${descriptionSize} - ${rem(2)})`, lineHeight: 1.2 }} color={descriptionColor}>{fieldDescription}</Text>}
+            <Group style={fieldDescription ? { marginTop: `calc(${theme.spacing.xs} / 2)` } : undefined} align="flex-start">
                 <Group style={{ flexGrow: 1 }} maw={idMaxWidth}>
                     {editLastLevelOnly &&
                         <TextInput readOnly value={lookupAPI.keyPrefix} maw={prefixMaxWidth} />

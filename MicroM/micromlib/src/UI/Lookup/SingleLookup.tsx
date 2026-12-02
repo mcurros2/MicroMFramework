@@ -43,6 +43,9 @@ export function SingleLookup(props: SingleLookupProps) {
 
     const { formMode, status } = entityForm;
 
+    const [showDescription] = entityForm.showDescriptionState;
+    const fieldDescription = showDescription ? (description ?? column.description) : '';
+
     const resolvedAutoFocus = resolveFieldAutoFocus(autoFocus, formMode, status.loading);
     const widths = resolveFieldWidths({ maw, miw, maxWidth, minWidth });
 
@@ -54,7 +57,7 @@ export function SingleLookup(props: SingleLookupProps) {
                 <Text size={controlSize} weight="500" color={labelColor}>{label ?? column.prompt}</Text>
                 {(required ?? (!readonly && entityForm.formMode !== 'view' && !column.hasFlag(EntityColumnFlags.nullable))) && <Text size={controlSize} weight="500" color={theme.colors.red[5]}>*</Text>}
             </Group>
-            {(description ?? column.description) && <Text style={{ fontSize: `calc(${descriptionSize} - ${rem(2)})`, lineHeight: 1.2 }} color={descriptionColor}>{description ?? column.description}</Text>}
+            {fieldDescription && <Text style={{ fontSize: `calc(${descriptionSize} - ${rem(2)})`, lineHeight: 1.2 }} color={descriptionColor}>{fieldDescription}</Text>}
             <Group style={{ marginTop: `calc(${theme.spacing.xs} / 2)` }} align="flex-start">
                 <TextInput
                     size={size} maw={idMaxWidth}

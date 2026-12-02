@@ -17,12 +17,11 @@ export interface RadioGroupFieldProps extends Omit<ComponentPropsWithoutRef<type
     autoFocus?: FieldAutoFocus,
     readOnly?: boolean,
     disabled?: boolean,
+    /** Overrides the form setting (initialShowDescriptionInFields) for this field */
     showDescription?: boolean,
 }
 
-export const RadioGroupFieldDefaultProps: Partial<RadioGroupFieldProps> = {
-    showDescription: true
-}
+export const RadioGroupFieldDefaultProps: Partial<RadioGroupFieldProps> = {}
 
 export const RadioGroupField = forwardRef<HTMLDivElement, RadioGroupFieldProps>(function RadioGroupField(props, ref) {
     const {
@@ -55,6 +54,8 @@ export const RadioGroupField = forwardRef<HTMLDivElement, RadioGroupFieldProps>(
         mantineOnFocus(event);
     }, [mantineOnFocus, onFocus]);
 
+    const [showDescriptionForm] = entityForm.showDescriptionState;
+
     return (
         <Radio.Group
             {...others}
@@ -62,7 +63,7 @@ export const RadioGroupField = forwardRef<HTMLDivElement, RadioGroupFieldProps>(
 
             withAsterisk={withAsterisk ?? (!readOnly && !(entityForm.formMode === 'view') && (required ?? !column.hasFlag(EntityColumnFlags.nullable)))}
             label={label ?? column.prompt}
-            description={showDescription ? (description ?? column.description) : ''}
+            description={(showDescription ?? showDescriptionForm) ? (description ?? column.description) : ''}
 
             onBlur={handleOnBlur}
             onChange={handleOnChange}

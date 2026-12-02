@@ -8,8 +8,7 @@ import { FilterActionMode } from "../Filters/viewFiltersFunctions";
 import { DataGrid } from "./DataGrid";
 import { DataGridProps } from "./DataGrid.types";
 
-export interface DataGridFormWithFiltersProps extends DataGridProps {
-    filtersEntity?: Entity<EntityDefinition>,
+export interface DataGridFiltersProps {
     filterActionMode?: FilterActionMode,
     applyFiltersLabel?: string,
     showClearFilters?: boolean,
@@ -17,6 +16,10 @@ export interface DataGridFormWithFiltersProps extends DataGridProps {
     filtersAccordionProps?: Omit<FiltersAccordionProps, 'children' | 'appliedFiltersCount'>,
     DataGridContainer?: ComponentType<CardProps>,
     dataGridContainerProps?: Omit<CardProps, 'children'>,
+}
+
+export interface DataGridFormWithFiltersProps extends DataGridProps, DataGridFiltersProps {
+    filtersEntity?: Entity<EntityDefinition>,
 }
 
 export const DataGridFormWithFiltersDefaultProps: Partial<DataGridFormWithFiltersProps> = {

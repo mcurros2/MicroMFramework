@@ -8,8 +8,7 @@ import { FilterActionMode } from "../Filters/viewFiltersFunctions";
 import { DataView } from "./DataView";
 import { DataViewProps } from "./DataView.types";
 
-export interface DataViewFormWithFiltersProps extends DataViewProps {
-    filtersEntity?: Entity<EntityDefinition>,
+export interface DataViewFiltersProps {
     filterActionMode?: FilterActionMode,
     applyFiltersLabel?: string,
     showClearFilters?: boolean,
@@ -17,6 +16,10 @@ export interface DataViewFormWithFiltersProps extends DataViewProps {
     filtersAccordionProps?: Omit<FiltersAccordionProps, 'children' | 'appliedFiltersCount'>,
     DataViewContainer?: ComponentType<CardProps>,
     dataViewContainerProps?: Omit<CardProps, 'children'>,
+}
+
+export interface DataViewFormWithFiltersProps extends DataViewProps, DataViewFiltersProps {
+    filtersEntity?: Entity<EntityDefinition>,
 }
 
 export const DataViewFormWithFiltersDefaultProps: Partial<DataViewFormWithFiltersProps> = {

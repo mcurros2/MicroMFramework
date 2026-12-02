@@ -2,11 +2,10 @@ import { useComponentDefaultProps, useMantineTheme } from "@mantine/core";
 import { FiltersAccordionItemValue } from "../Filters/FiltersAccordion";
 import { addFiltersEntity } from "../Filters/viewFiltersFunctions";
 import { useResolvedEntityBuilder } from "../GetEntity/useResolvedEntityBuilder";
-import { DataGridFormWithFilters, DataGridFormWithFiltersProps } from "./DataGridFormWithFilters";
+import { DataGridFiltersProps, DataGridFormWithFilters } from "./DataGridFormWithFilters";
 import { DataGridPanelDefaultProps, DataGridPanelProps } from "./DataGridPanel";
 
-export type DataGridPanelWithFiltersProps = DataGridPanelProps
-    & Pick<DataGridFormWithFiltersProps, 'filterActionMode' | 'applyFiltersLabel' | 'showClearFilters' | 'clearFiltersLabel' | 'filtersAccordionProps' | 'DataGridContainer' | 'dataGridContainerProps'>;
+export type DataGridPanelWithFiltersProps = DataGridPanelProps & DataGridFiltersProps;
 
 export const DataGridPanelWithFiltersDefaultProps: Partial<DataGridPanelWithFiltersProps> = {
     ...DataGridPanelDefaultProps,

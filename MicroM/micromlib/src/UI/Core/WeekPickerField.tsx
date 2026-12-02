@@ -70,14 +70,17 @@ export function WeekPickerField(props: WeekPickerFieldProps) {
     const resolvedAutoFocus = resolveFieldAutoFocus(autoFocus, entityForm.formMode, entityForm.status.loading);
     const widths = resolveFieldWidths({ maw, miw, maxWidth, minWidth });
 
+    const [showDescription] = entityForm.showDescriptionState;
+    const fieldDescription = showDescription ? (description ?? weekStartDateColumn.description) : '';
+
     return (
         <Stack {...widths} style={{ gap: "0.1rem" }}>
             <Group style={{ gap: "0.2rem" }}>
                 <Text size={controlSize} weight="500" color={labelColor}>{label ?? weekStartDateColumn.prompt}</Text>
                 {is_required && <Text size={controlSize} weight="500" color={theme.colors.red[5]}>*</Text>}
             </Group>
-            {(description ?? weekStartDateColumn.description) &&
-                <Text style={{ fontSize: `calc(${descriptionSize} - ${rem(2)})`, lineHeight: 1.2 }} color={descriptionColor}>{description ?? weekStartDateColumn.description}</Text>
+            {fieldDescription &&
+                <Text style={{ fontSize: `calc(${descriptionSize} - ${rem(2)})`, lineHeight: 1.2 }} color={descriptionColor}>{fieldDescription}</Text>
             }
             <Accordion
                 style={{

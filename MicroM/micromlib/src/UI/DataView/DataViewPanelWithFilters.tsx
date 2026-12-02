@@ -2,11 +2,10 @@ import { SimpleGrid, useComponentDefaultProps, useMantineTheme } from "@mantine/
 import { FiltersAccordionItemValue } from "../Filters/FiltersAccordion";
 import { addFiltersEntity } from "../Filters/viewFiltersFunctions";
 import { useResolvedEntityBuilder } from "../GetEntity/useResolvedEntityBuilder";
-import { DataViewFormWithFilters, DataViewFormWithFiltersProps } from "./DataViewFormWithFilters";
+import { DataViewFiltersProps, DataViewFormWithFilters } from "./DataViewFormWithFilters";
 import { DataViewPanelDefaultProps, DataViewPanelProps } from "./DataViewPanel";
 
-export type DataViewPanelWithFiltersProps = DataViewPanelProps
-    & Pick<DataViewFormWithFiltersProps, 'filterActionMode' | 'applyFiltersLabel' | 'showClearFilters' | 'clearFiltersLabel' | 'filtersAccordionProps' | 'DataViewContainer' | 'dataViewContainerProps'>;
+export type DataViewPanelWithFiltersProps = DataViewPanelProps & DataViewFiltersProps;
 
 export const DataViewPanelWithFiltersDefaultProps: Partial<DataViewPanelWithFiltersProps> = {
     ...DataViewPanelDefaultProps,

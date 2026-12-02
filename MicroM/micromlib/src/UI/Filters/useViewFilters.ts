@@ -23,6 +23,7 @@ export function useViewFilters({ filtersEntity, visibleFilters, filterActionMode
         showCancel: showClearFilters === true,
         CancelText: clearFiltersLabel,
         clearFiltersOnCancel: showClearFilters,
+        disableOKIfNotDirty: false,
         filterActionMode,
         onSaved: () => setFilters(getFilterValuesAndDescription(filtersEntity.def.columns, visibleFilters, getCompoundLookupsPrefixColumns(filtersEntity))),
         onCancel: () => setFilters({}),

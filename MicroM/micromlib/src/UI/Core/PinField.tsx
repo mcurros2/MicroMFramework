@@ -53,6 +53,8 @@ export function PinField(props: PinFieldProps) {
     const descriptionColor = theme.colorScheme === 'dark' ? theme.colors.dark[2] : theme.colors.gray[6];
 
     const { form, formMode, status } = entityForm;
+    const [showDescription] = entityForm.showDescriptionState;
+    const fieldDescription = showDescription ? (description ?? column.description) : '';
     const resolvedAutoFocus = resolveFieldAutoFocus(autoFocus, formMode, status.loading);
     const effectiveReadOnly = resolveFieldReadOnly(column, formMode, readOnly);
     const widths = resolveFieldWidths({ maw, miw, maxWidth, minWidth });
@@ -63,8 +65,8 @@ export function PinField(props: PinFieldProps) {
                 <Text size={controlSize} weight="500" color={labelColor}>{label ?? column.prompt}</Text>
                 {(required ?? (!readOnly && !(entityForm.formMode === 'view') && !column.hasFlag(EntityColumnFlags.nullable))) && <Text size={controlSize} weight="500" color={theme.colors.red[5]}>*</Text>}
             </Group>
-            {(description ?? column.description) &&
-                <Text style={{ fontSize: `calc(${descriptionSize} - ${rem(2)})`, lineHeight: 1.2 }} color={descriptionColor}>{description ?? column.description}</Text>
+            {fieldDescription &&
+                <Text style={{ fontSize: `calc(${descriptionSize} - ${rem(2)})`, lineHeight: 1.2 }} color={descriptionColor}>{fieldDescription}</Text>
             }
             <PinInput
                 {...others}
