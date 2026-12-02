@@ -243,7 +243,7 @@ export function setValues(columns: ColumnsObject, sourceValues?: ValuesObject | 
  * Clears the matched columns values.
  */
 export function clearValues(columns: ColumnsObject, useColumnDefaultValue: boolean = true, filters: ColumnsFilter | null = null) {
-    getColumns(columns, filters).forEach(column => column.value = useColumnDefaultValue ? column.defaultValue : '');
+    getColumns(columns, filters).forEach(column => { column.value = useColumnDefaultValue ? column.defaultValue : ''; column.valueDescription = ''; });
 }
 
 
