@@ -51,10 +51,15 @@ public static class MicroMAPPConfigurationExtensions
     public static ADConfigurationOption? GetADConfiguration(this ApplicationOption app, string email)
     {
         var address = email.ToMailAddress();
-        if (address == null) return null;
+        if (address == null || app.ADConfiguration == null) return null;
 
         ADConfigurationOption? adConfig = null;
-        app.ADConfiguration?.TryGetValue(address.Host, out adConfig);
+        foreach (var (domain, config) in app.ADConfiguration)
+        {
+            if (!string.Equals(domain, address.Host, StringComparison.OrdinalIgnoreCase)) continue;
+            if (adConfig != null) return null; // The domain must identify a single AD configuration.
+            adConfig = config;
+        }
 
         return adConfig;
     }
