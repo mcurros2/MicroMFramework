@@ -1,6 +1,6 @@
 import { MantineTheme } from "@mantine/core";
 import { ComponentType } from "react";
-import { ValuesObject } from "../client";
+import { ValuesObject, ValuesRecord } from "../client";
 import { DataMapProps, EntityCardProps, GridColumnsOverrides } from "../UI";
 import { EntityConstructor } from "./EntityLookup";
 
@@ -18,7 +18,7 @@ export interface EntityView {
     compoundKeyGroups?: Record<string, CompoundKeyGroup>;
     Card?: Promise<ComponentType<EntityCardProps<ValuesObject>>> | null;
     FiltersEntity?: EntityConstructor,
-    gridColumnsOverrides?: (theme: MantineTheme) => GridColumnsOverrides;
+    gridColumnsOverrides?: (theme: MantineTheme) => GridColumnsOverrides<ValuesRecord>;
     mapMarkerRenderer?: DataMapProps['markerRenderer'];
     mapGroupMarkerRenderer?: DataMapProps['groupMarkerRenderer'];
     mapInfoWindowRenderer?: DataMapProps['InfoWindowRenderer'];

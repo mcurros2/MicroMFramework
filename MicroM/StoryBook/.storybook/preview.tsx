@@ -7,14 +7,14 @@ import { EDITOR_THEME_ID, findTheme, themes } from "../stories/themes";
 import "../stories/maps/googleMapsConfig";
 import { ThemedDocsContainer } from "./ThemedDocsContainer";
 
-function ThemedStory({ children, themeId, colorScheme, locale, gridStyles, initialRoute, onToggle }: {
-    children: React.ReactNode, themeId: string, colorScheme: ColorScheme, locale: StorybookLocale, gridStyles: boolean,
+function ThemedStory({ children, themeId, colorScheme, locale, gridTheme, initialRoute, onToggle }: {
+    children: React.ReactNode, themeId: string, colorScheme: ColorScheme, locale: StorybookLocale, gridTheme: string,
     initialRoute?: string, onToggle: (v?: ColorScheme) => void
 }) {
     const editorTheme = useEditorTheme();
     const theme = themeId === EDITOR_THEME_ID ? editorTheme : (findTheme(themeId)?.theme ?? {});
     return (
-        <MicroMProviders theme={theme} colorScheme={colorScheme} locale={locale} withGridGlobalStyles={gridStyles} initialRoute={initialRoute} toggleColorScheme={onToggle}>
+        <MicroMProviders theme={theme} colorScheme={colorScheme} locale={locale} gridTheme={gridTheme} initialRoute={initialRoute} toggleColorScheme={onToggle}>
             {children}
         </MicroMProviders>
     );
@@ -28,11 +28,11 @@ const withMicroM: Decorator = (Story, context) => {
     const colorScheme = (globals.colorScheme ?? "light") as ColorScheme;
     const themeId = (globals.mantineTheme ?? themes[0].id) as string;
     const locale = (globals.locale ?? "en-US") as StorybookLocale;
-    const gridStyles = globals.gridStyles !== "off";
+    const gridTheme = globals.gridTheme ?? "modern";
     const onToggle = (v?: ColorScheme) => updateGlobals({ colorScheme: v ?? (colorScheme === "dark" ? "light" : "dark") });
 
     return (
-        <ThemedStory key={context.id} themeId={themeId} colorScheme={colorScheme} locale={locale} gridStyles={gridStyles}
+        <ThemedStory key={context.id} themeId={themeId} colorScheme={colorScheme} locale={locale} gridTheme={gridTheme}
             initialRoute={context.parameters.microm?.initialRoute} onToggle={onToggle}>
             <Story />
         </ThemedStory>
@@ -78,14 +78,14 @@ const preview: Preview = {
                 dynamicTitle: true,
             },
         },
-        gridStyles: {
-            description: "Mount GridGlobalStyles (theme-based Grid styles)",
+        gridTheme: {
+            description: "Grid theme",
             toolbar: {
                 title: "Grid",
                 icon: "grid",
                 items: [
-                    { value: "on", title: "GridGlobalStyles: on" },
-                    { value: "off", title: "GridGlobalStyles: off (w2ui CSS only)" },
+                    { value: "modern", title: "Modern" },
+                    { value: "standard", title: "Standard" },
                 ],
                 dynamicTitle: true,
             },
@@ -95,7 +95,7 @@ const preview: Preview = {
         mantineTheme: themes[0].id,
         colorScheme: "light",
         locale: "en-US",
-        gridStyles: "on",
+        gridTheme: "modern",
     },
     parameters: {
         layout: "padded",

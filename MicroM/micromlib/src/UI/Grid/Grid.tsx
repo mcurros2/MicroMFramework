@@ -1,73 +1,9 @@
-import { Paper, useComponentDefaultProps } from "@mantine/core";
-import { SQLType } from "client";
-import { ForwardedRef, forwardRef, ReactNode, useImperativeHandle } from "react";
-import "../../../libs/w2ui/w2ui.css";
-import { useGrid } from "./useGrid";
-import { w2columnField, w2record, w2recordId } from "./W2Grid";
-import "./W2Grid.css";
-
-export type GridSelectionMode = 'multi' | 'single';
-export type GridColumnFormat = 'url'
-    | 'email'
-    | 'string'
-    | 'check'
-    | 'image'
-    | 'html' //no format, allow html/scripts
-//TODO: add auto detect
-
-export type GridColumnRender = (value: unknown, cellElement?: HTMLElement, record?: GridRecord, field?: w2columnField) => ReactNode
-
-export type GridRecord = w2record
-
-export type GridSourceRecord = Record<string | number, unknown> | unknown[]
-
-export type GridRecordId = w2recordId
-
-export type GridColumn = {
-    field: string,
-    text: string,
-    hidden?: boolean,
-    format?: GridColumnFormat,
-    autoSizeMax?: number,
-    render?: GridColumnRender,
-    sqlType?: SQLType,
-}
-
-export type GridColumnsOverrides = Record<string | number, Partial<GridColumn>>
-
-export type GridSelection = GridRecord[]
-
-export type GridDoubleClickCallback = (record: GridRecord) => void
-export type GridSelectionChangedCallback = (selection: GridSelection) => void
-
-export type GridOptions = {
-    columns?: GridColumn[],
-    rows?: GridSourceRecord[],
-    gridHeight?: string | number | 'auto' | 'flex-grow',
-    selectionMode?: GridSelectionMode,
-    onDoubleClick?: GridDoubleClickCallback,
-    preserveSelection?: boolean,
-    autoSelectFirstRow?: boolean,
-    onSelectionChanged?: GridSelectionChangedCallback,
-    showSelectCheckbox?: boolean,
-    rowHeight?: number,
-    stripped?: boolean,
-    highlightOnHover?: boolean,
-    columnBorders?: boolean,
-    rowBorders?: boolean,
-    withBorder?: boolean,
-    autoSizeColumnsOnLoad?: boolean,
-    columnsOverrides?: GridColumnsOverrides,
-    selectedRows?: GridSelection,
-    setSelectedRows?: (rows: GridSelection) => void,
-    timeZoneOffset?: number,
-}
-
-export type GridImperative = {
-    //refresh: () => void,
-    //getSelectedRows: () => GridRecordId[],
-    //getRecord: (record_id: GridRecordId) => GridRecord|null,
-}
+import { useComponentDefaultProps } from "@mantine/core";
+import { type ForwardedRef, forwardRef, type ReactElement, type RefAttributes, useImperativeHandle, useMemo } from "react";
+import { legacySelection, prepareColumn } from "./compatibility";
+import { GridSurface } from "./GridSurface";
+import type { GridSelectionHandler } from "./selection";
+import type { GridColumn, GridImperative, GridOptions, GridSourceRecord } from "./types";
 
 export const DefaultGridProps: Partial<GridOptions> = {
     gridHeight: "50vh",
@@ -75,32 +11,48 @@ export const DefaultGridProps: Partial<GridOptions> = {
     autoSelectFirstRow: true,
     preserveSelection: true,
     showSelectCheckbox: false,
-    rowHeight: undefined, //auto adjusted when creating the grid unless set here
-    stripped: true,
-    highlightOnHover: true,
-    columnBorders: true,
-    rowBorders: false,
-    withBorder: true,
     autoSizeColumnsOnLoad: true,
 }
 
 export const DefaultGridColumnProps: Partial<GridColumn> = {
     hidden: false,
     format: "string",
-    autoSizeMax: 20 * parseFloat(getComputedStyle(document.documentElement).fontSize), //rem to px
+    autoSizeMax: "20rem",
 }
 
-export const Grid = forwardRef(function Grid(props: GridOptions, ref: ForwardedRef<GridImperative>) {
-    props = useComponentDefaultProps('Grid', DefaultGridProps, props);
+const empty: never[] = [];
 
-    const gridAPI = useGrid(props);
+export const Grid = forwardRef(function Grid<T>(input: GridOptions<T>, ref: ForwardedRef<GridImperative>) {
+    useImperativeHandle(ref, () => ({}), []);
+    return <GridControl {...input} />;
+}) as <T = GridSourceRecord>(props: GridOptions<T> & RefAttributes<GridImperative>) => ReactElement;
 
-    useImperativeHandle(ref, () => gridAPI.imperative, [gridAPI.imperative]);
+// Entity grids also need the display order for actions and historical callbacks.
+export function GridControl<T>(input: GridOptions<T> & { onGridSelection?: GridSelectionHandler<T> }) {
+    const options = useComponentDefaultProps("Grid", DefaultGridProps as Partial<GridOptions<T>>, input);
+    const { columns = empty, rows = empty, columnsOverrides, onSelectionChanged } = options;
 
-    return (
-        <Paper style={{ borderRadius: "unset", height: props.gridHeight === 'flex-grow' ? '100%' : undefined }}>
-            <div ref={gridAPI.boxRef} style={{ height: props.gridHeight === 'flex-grow' ? '100%' : props.gridHeight }}></div>
-            {gridAPI.cellsPortals}
-        </Paper>
-    );
-})
+    // Mantine's layout Grid shares this key. Only take styles from explicit
+    // props and the MicroMGrid theme, as in the original w2ui adapter.
+    const surface = useComponentDefaultProps("MicroMGrid", { gridTheme: "modern", compact: false }, {
+        ...options, styles: input.styles, classNames: input.classNames,
+        minRowHeight: options.minRowHeight ?? options.rowHeight,
+        striped: options.striped ?? options.stripped,
+    });
+    const autoSizeMax = surface.autoSizeMax ?? DefaultGridColumnProps.autoSizeMax;
+    const effective = useMemo(() => columns.map(column => {
+        const override = columnsOverrides?.[column.field];
+        return {
+            ...DefaultGridColumnProps as Partial<GridColumn<T>>, ...column, ...override,
+            autoSizeMax: override?.autoSizeMax ?? column.autoSizeMax ?? autoSizeMax,
+        };
+    }), [columns, columnsOverrides, autoSizeMax]);
+    const definitions = useMemo(() => effective.map(column => prepareColumn(column, effective)), [effective]);
+
+    return <GridSurface<T> {...surface} rows={rows} columns={definitions}
+        onGridSelection={onSelectionChanged ? (selection, ordered) => {
+            input.onGridSelection?.(selection, ordered);
+            onSelectionChanged(legacySelection(rows, ordered(), effective));
+        } : input.onGridSelection}
+    />;
+}

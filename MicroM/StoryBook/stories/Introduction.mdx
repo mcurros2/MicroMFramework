@@ -8,6 +8,7 @@ Catalog of **micromlib** components (React 18 + Mantine 6) for **designing and t
 
 Stories import `@mcurros2/microm`, which Vite resolves to `../micromlib/src`, so library changes show up live without
 building it. `micromlib` keeps using Parcel and has no Storybook dependency.
+Run `npm ci` in both `micromlib` and `StoryBook` before starting Storybook. The grid packages resolve from `micromlib`.
 
 ## Toolbar
 
@@ -15,14 +16,14 @@ building it. `micromlib` keeps using Parcel and has no Storybook dependency.
   the Theme Editor (stored in this browser's `localStorage`).
 - **Scheme**: light / dark.
 - **Locale**: format locale for dates and numbers.
-- **Grid**: mounts `GridGlobalStyles` so the w2ui grid follows the theme.
+- **Grid**: selects the Modern or Standard grid theme.
 
 ## Sections
 
 - **MicroM/Sample apps**: full apps driven by `useMenuContent`: navbar menu (`MenuNavBarPanel`) and the menu card system
   (`MenuCardNavBarPanel`, `MenuRouteHost`, `ContextualMenuPanel`).
 - **MicroM/Lookups**: `Lookup`, `LookupSelect`, `LookupMultiSelect`, `CompoundLookup`, `useLookupForm`, `LookupFormAction`.
-- **MicroM/Data**: `DataGrid` variants (page, panel, form, filters, actions) and `DataView` (cards, page, panel).
+- **MicroM/Data**: `Grid` and `DataGrid` variants (page, panel, form, filters, actions) and `DataView` (cards, page, panel).
 - **MicroM/Forms**: `EntityFormPage`, `EntityFormPanel`, `EntityFormModal`, `ModalForm`, `StepperForm`.
 - **MicroM/Maps**: `DataMap`, `DataMapPage`, `MultiDataMap`, `GoogleMap`, address inputs, `RegionSelector`, `DataRegion`.
 - **MicroM/Files**: `FilesUploadForm`, `FileUploader`, `AvatarUploader`, `ImageEditor`, `WebcamCapture`, `ImportDataPanel`.

@@ -25,12 +25,13 @@ export function DataGridPage(props: DataGridPageProps) {
     const {
         title, icon, formMode, helpText, showTitle, client, enableAdd, enableDelete, enableEdit,
         entityConstructor, gridHeight, ...others
-    } = useComponentDefaultProps('DataGridPage', props, DataGridPageDefaultProps);
+    } = useComponentDefaultProps('DataGridPage', DataGridPageDefaultProps, props);
 
     const theme = useMantineTheme();
     //const gridRef = useRef(null);
 
-    const entity = useRef<Entity<EntityDefinition>>(entityConstructor(client));
+    const entity = useRef<Entity<EntityDefinition>>();
+    if (!entity.current) entity.current = entityConstructor(client);
 
     const EntityIcon = entity.current.Icon;
 

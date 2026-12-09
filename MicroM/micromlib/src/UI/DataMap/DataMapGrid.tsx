@@ -1,21 +1,22 @@
 import { Box, Group, Select, Text, useComponentDefaultProps } from "@mantine/core";
 import { useRef } from "react";
-import { DataResult, OperationStatus } from "../../client";
+import { DataResult, OperationStatus, type ValuesRecord } from "../../client";
 import { AlertError, FakeProgressBar, FormMode, useFirstVisible, useViewState } from "../Core";
 import { DataGridDefaultProps, DataGridProps } from "../DataGrid";
 import { DataGridActionsToolbar } from "../DataGrid/DataGridActionsToolbar";
 import { getOverriddenActionLabels } from "../DataGrid/ToolBarFunctions";
 import { useDataGrid } from "../DataGrid/useDatagrid";
 import { DataViewLimitData } from "../DataView";
-import { Grid, GridSelection } from "../Grid";
+import { GridControl } from "../Grid/Grid";
+import type { GridSelectionHandler } from "../Grid/selection";
 
 
 export interface DataMapGridProps extends DataGridProps {
     dataGridAPI: ReturnType<typeof useDataGrid>,
     executeViewState: OperationStatus<DataResult[]>,
     viewState: ReturnType<typeof useViewState>,
-    selectedRows: GridSelection,
-    setSelectedRows?: (rows: GridSelection) => void,
+    selectedIndices: readonly number[],
+    onGridSelection: GridSelectionHandler<ValuesRecord>,
     formMode?: FormMode
 }
 
@@ -23,8 +24,8 @@ export const DataMapGridDefaultProps: Partial<DataMapGridProps> = DataGridDefaul
 
 export function DataMapGrid(props: DataMapGridProps) {
     const {
-        labels, toolbarSize, viewName, preserveSelection, autoSelectFirstRow, selectionMode, columnBorders, autoSizeColumnsOnLoad, rowBorders, withBorder,
-        columnsOverrides, selectedRows, setSelectedRows,
+        labels, toolbarSize, viewName, preserveSelection, autoSelectFirstRow, selectionMode, columnBorders, autoSizeColumnsOnLoad, autoSizeMax, autoSizeSampleRows, rowBorders, withBorder,
+        selectedIndices, onGridSelection, gridTheme, compact, striped, highlightOnHover, currentCellIndicator, currentRowIndicator,
         enableAdd, enableDelete, enableEdit, enableView,
         actionsButtonVariant, showActions, entity,
         renderOnlyWhenVisible, gridHeight,
@@ -81,23 +82,26 @@ export function DataMapGrid(props: DataMapGridProps) {
                         {!isLoading && !executeViewState.loading && executeViewState.error &&
                             <AlertError mb="xs">Error: {executeViewState.error.status} {executeViewState.error.message} {executeViewState.error.statusMessage}</AlertError>
                         }
-                        <Grid
+                        <GridControl
+                            styles={props.styles} classNames={props.classNames} minRowHeight={props.minRowHeight}
+                            gridTheme={gridTheme} compact={compact} striped={striped} highlightOnHover={highlightOnHover}
+                            currentCellIndicator={currentCellIndicator} currentRowIndicator={currentRowIndicator}
                             columns={columns}
                             rows={rows}
                             onDoubleClick={dataGridAPI.handleDoubleClick}
                             gridHeight={gridHeight === 'auto' ? '50vh' : gridHeight}
                             preserveSelection={preserveSelection}
-                            onSelectionChanged={dataGridAPI.handleSelectionChanged}
+                            onGridSelection={onGridSelection}
                             showSelectCheckbox={dataGridAPI.showSelectCheckbox}
                             autoSelectFirstRow={autoSelectFirstRow}
                             selectionMode={selectionMode}
                             columnBorders={columnBorders}
                             autoSizeColumnsOnLoad={autoSizeColumnsOnLoad}
+                            autoSizeMax={autoSizeMax}
+                            autoSizeSampleRows={autoSizeSampleRows}
                             rowBorders={rowBorders}
                             withBorder={withBorder}
-                            columnsOverrides={columnsOverrides}
-                            selectedRows={selectedRows}
-                            setSelectedRows={setSelectedRows}
+                            selectedIndices={selectedIndices}
                             timeZoneOffset={entity?.API.client.TIMEZONE_OFFSET}
                         />
                     </Box>

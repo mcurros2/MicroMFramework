@@ -36,7 +36,7 @@ const config: StorybookConfig = {
             resolve: {
                 alias: [
                     { find: /^@mcurros2\/microm$/, replacement: path.join(micromlibSrc, "index.ts") },
-                    // micromlib/src/UI/Grid/Grid.tsx imports "client" through micromlib's tsconfig baseUrl
+                    // Resolve "client" through micromlib's tsconfig baseUrl
                     { find: /^client$/, replacement: path.join(micromlibSrc, "client") },
                     // The package entry re-exports dynamic imports, which makes the optimizer emit one chunk per icon (~6000 requests)
                     { find: /^@tabler\/icons-react$/, replacement: "@tabler/icons-react/dist/esm/icons/index.mjs" },

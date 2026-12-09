@@ -1,14 +1,18 @@
+import { useMantineTheme } from "@mantine/core";
 import ExcelJS from 'exceljs';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DBStatusResult, OperationStatus, Value, ValuesObject, ValuesRecord } from "../../client";
-import { EntityClientAction, extractCompoundRecordKeys } from "../../Entity";
+import { EntityClientAction } from "../../Entity";
 import { type EntityUIActionClosedCallback, useEntityUI } from "../Core";
-import { GridColumn, GridDoubleClickCallback, GridSelection, GridSelectionChangedCallback } from "../Grid";
-import { DataGridProps, DataGridSelectionKeys, DataGridStateProps } from "./DataGrid.types";
+import type { GridColumn, GridRow } from "../Grid";
+import { legacySelection } from "../Grid/compatibility";
+import type { GridSelectionHandler } from "../Grid/selection";
+import { DataGridProps, DataGridStateProps } from "./DataGrid.types";
+import { entitySelection, recordKeys } from "./selection";
 
 export function useDataGrid(props: DataGridProps, stateProps: DataGridStateProps) {
     const {
-        entity, parentKeys, viewName, onSelectionChanged, modalFormSize,
+        entity, parentKeys, viewName, modalFormSize,
         labels, saveFormBeforeAdd, parentFormAPI, allwaysRefreshOnEntityClose,
         onAddClick, onEditClick, onDeleteClick, onViewClick, onModalSaved,
         onDataRefresh, onActionExecuted, formMode, doubleClickAction, notExportableColumns, withModalFullscreenButton,
@@ -18,8 +22,9 @@ export function useDataGrid(props: DataGridProps, stateProps: DataGridStateProps
 
     const { setRefresh, setSearchText, executeViewState } = stateProps;
 
-    const selection = useRef<GridSelection>([]);
-    const selectionKeys = useRef<DataGridSelectionKeys>([]);
+    // Keep a lazy source so updating the count or opening a single record never
+    // requires resolving all entity keys after Select All.
+    const selectionKeys = useRef<() => Iterable<ValuesObject>>(() => []);
 
     const [selectedRowsCount, setSelectedRowsCount] = useState(0);
 
@@ -27,7 +32,8 @@ export function useDataGrid(props: DataGridProps, stateProps: DataGridStateProps
 
     const [isLoading, setIsLoading] = useState(false);
 
-    const [columns, setColumns] = useState<GridColumn[]>();
+    const [sourceColumns, setSourceColumns] = useState<GridColumn<ValuesRecord>[]>();
+    const [menu, setMenu] = useState<{ view: string | undefined, entity: typeof entity, hidden: Record<string, boolean> }>();
     const [rows, setRows] = useState<ValuesRecord[]>();
 
     const mappedClientActionNames = useMemo(() =>
@@ -53,7 +59,7 @@ export function useDataGrid(props: DataGridProps, stateProps: DataGridStateProps
         if (allwaysRefreshOnEntityClose) await internalRefresh();
     }, [allwaysRefreshOnEntityClose, internalRefresh]);
 
-    const UIAPI = useEntityUI({
+    const UIAPI: ReturnType<typeof useEntityUI> = useEntityUI({
         entity, parentKeys, modalFormSize, parentFormAPI, saveFormBeforeAdd, onModalSaved: handleModalSaved, onModalClosed: handleAlwaysRefreshOnClose,
         onRecordsDeleted: internalRefresh, onActionRefreshOnClose: internalRefresh, labels,
         onAddClick, onEditClick, onDeleteClick, onViewClick, onActionExecuted, withModalFullscreenButton,
@@ -61,52 +67,45 @@ export function useDataGrid(props: DataGridProps, stateProps: DataGridStateProps
     });
 
 
-    const getSelectionKeys = useCallback((selection: GridSelection) => {
-        const result: DataGridSelectionKeys = [];
-        if (entity && viewName) {
-            for (let i = 0; i < selection.length; i++) {
-                const record = selection[i];
-                const keys: ValuesObject = {};
-                const record_properties = Object.keys(record);
+    const view = entity && viewName ? entity.def.views[viewName] : undefined;
 
-                // direct key mappings
-                const key_mappings = entity.def.views[viewName].keyMappings;
-                for (const columnName in key_mappings) {
-                    const idx = key_mappings[columnName];
-                    if (idx >= record_properties.length) continue;
-                    keys[columnName] = record[record_properties[idx]] as Value;
-                }
-                const compound_key_groups = entity.def.views[viewName].compoundKeyGroups ?? {};
-                for (const groupName in compound_key_groups) {
-                    const compoundGroup = compound_key_groups[groupName];
-                    const compoundKeys = extractCompoundRecordKeys(record, compoundGroup);
-                    if (!compoundKeys) {
-                        console.warn(`DataGrid: compound key group '${groupName}' in view '${viewName}' has an incomplete result value; its keys were omitted.`);
-                        continue;
-                    }
-                    Object.assign(keys, compoundKeys);
-                }
-                result.push(keys);
-            }
-        }
-        return result;
-    }, [entity, viewName]);
-
+    // Resolve a view once for grids, maps, the column menu and modal copies.
+    // A user toggle takes precedence over the initial or view-level visibility.
+    const theme = useMantineTheme();
+    const overrides: DataGridProps["columnsOverrides"] = useMemo(() => props.columnsOverrides ?? view?.gridColumnsOverrides?.(theme),
+        [props.columnsOverrides, view, theme]);
+    const columns: GridColumn<ValuesRecord>[] | undefined = useMemo(() => sourceColumns?.map(column => {
+        const override = overrides?.[column.field];
+        return {
+            ...column, ...override, field: column.field,
+            hidden: (menu?.view === viewName && menu?.entity === entity ? menu?.hidden[column.field] : undefined) ?? (initialHiddenColumns
+                ? initialHiddenColumns.includes(Number(column.field)) : override?.hidden ?? false),
+        };
+    }), [sourceColumns, overrides, menu, viewName, entity, initialHiddenColumns]);
+    const setColumns = useCallback((next: GridColumn<ValuesRecord>[]) => {
+        setMenu({ view: viewName, entity, hidden: Object.fromEntries(next.map(c => [c.field, !!c.hidden])) });
+    }, [viewName, entity]);
 
     const handleToggleSelectable = useCallback(() => {
         setToggleSelectable(prev => !prev);
     }, []);
 
-    const handleSelectionChanged = useCallback<GridSelectionChangedCallback>(async (newSelection) => {
-        selection.current = newSelection;
-        selectionKeys.current = getSelectionKeys(newSelection);
-        setSelectedRowsCount(newSelection.length);
-        if (onSelectionChanged) onSelectionChanged(newSelection, selectionKeys.current);
-    }, [onSelectionChanged, getSelectionKeys]);
-
+    const handleSelection: GridSelectionHandler<ValuesRecord> = (selection, ordered) => {
+        // Actions keep display order (marker order for maps). The public snapshot
+        // stays in source order and resolves keys only when consumed.
+        const keys = function* () {
+            if (view && rows) for (const index of ordered()) yield recordKeys(view, rows[index]);
+        };
+        selectionKeys.current = keys;
+        setSelectedRowsCount(selection.count);
+        props.onSelectionSnapshot?.(entitySelection(view, selection));
+        if (props.onSelectionChanged) {
+            props.onSelectionChanged(legacySelection(rows ?? [], ordered(), columns ?? []), Array.from(keys()));
+        }
+    };
 
     const handleExecuteAction = useCallback(async (action: EntityClientAction, recordIndex?: number, element?: HTMLElement) => {
-        const keys = selectionKeys.current;
+        const keys = Array.from(selectionKeys.current());
         await UIAPI.handleExecuteAction(action, keys, element);
     }, [UIAPI]);
 
@@ -140,58 +139,39 @@ export function useDataGrid(props: DataGridProps, stateProps: DataGridStateProps
     }, [UIAPI, addActionName, handleExecuteMappedAction, onAddClick]);
 
     const handleEditClick = useCallback(async (element?: HTMLElement, onClosed?: EntityUIActionClosedCallback) => {
-        const keys = selectionKeys.current;
-
-        if (onEditClick) {
-            if (keys.length) await UIAPI.handleEditClick(keys[0], element, onClosed);
-            return;
-        }
-
-        if (editActionName) {
+        if (!onEditClick && editActionName) {
             await handleExecuteMappedAction('Edit', editActionName, element);
             return;
         }
 
-        if (keys.length) {
-            await UIAPI.handleEditClick(keys[0], element, onClosed);
+        const first = selectionKeys.current()[Symbol.iterator]().next();
+        if (!first.done) {
+            await UIAPI.handleEditClick(first.value, element, onClosed);
         }
     }, [UIAPI, editActionName, handleExecuteMappedAction, onEditClick]);
 
     const handleViewClick = useCallback(async (element?: HTMLElement, onClosed?: EntityUIActionClosedCallback) => {
-        const keys = selectionKeys.current;
-
-        if (onViewClick) {
-            if (keys.length) await UIAPI.handleViewClick(keys[0], element, onClosed);
-            return;
-        }
-
-        if (viewActionName) {
+        if (!onViewClick && viewActionName) {
             await handleExecuteMappedAction('View', viewActionName, element);
             return;
         }
 
-        if (keys.length) {
-            await UIAPI.handleViewClick(keys[0], element, onClosed);
+        const first = selectionKeys.current()[Symbol.iterator]().next();
+        if (!first.done) {
+            await UIAPI.handleViewClick(first.value, element, onClosed);
         }
     }, [UIAPI, handleExecuteMappedAction, onViewClick, viewActionName]);
 
     const handleDeleteClick = useCallback(async (element?: HTMLElement) => {
-        const keys = selectionKeys.current;
-
-        if (onDeleteClick) {
-            await UIAPI.handleDeleteClick(keys, element);
-            return;
-        }
-
-        if (deleteActionName) {
+        if (!onDeleteClick && deleteActionName) {
             await handleExecuteMappedAction('Delete', deleteActionName, element);
             return;
         }
 
-        await UIAPI.handleDeleteClick(keys, element);
+        await UIAPI.handleDeleteClick(Array.from(selectionKeys.current()), element);
     }, [UIAPI, deleteActionName, handleExecuteMappedAction, onDeleteClick]);
 
-    const handleDoubleClick = useCallback<GridDoubleClickCallback>(async (record) => {
+    const handleDefaultDoubleClick = useCallback(async () => {
         if (doubleClickAction === 'none' || doubleClickAction === undefined) return;
 
         const form_mode = formMode || parentFormAPI?.formMode;
@@ -215,9 +195,6 @@ export function useDataGrid(props: DataGridProps, stateProps: DataGridStateProps
                 await handleViewClick();
                 return;
             }
-        } else {
-            await doubleClickAction(record);
-            return;
         }
 
         //await handleEditClick();
@@ -283,22 +260,22 @@ export function useDataGrid(props: DataGridProps, stateProps: DataGridStateProps
         } else if (executeViewState.error) {
             setIsLoading(false);
         } else if (!executeViewState.error && executeViewState.data?.length) {
-            setColumns(executeViewState.data[0].Header.map((columnText, index) => ({
+            setSourceColumns(executeViewState.data[0].Header.map((columnText, index) => ({
                 field: index.toString(),
                 text: columnText,
                 sqlType: executeViewState.data![0].typeInfo[index],
-                hidden: initialHiddenColumns ? initialHiddenColumns.includes(index) : false,
             })));
             setRows(executeViewState.data[0].records);
             setIsLoading(false);
             if (onDataRefresh) onDataRefresh(executeViewState);
         }
-    }, [executeViewState, initialHiddenColumns, onDataRefresh]);
+    }, [executeViewState, onDataRefresh]);
 
 
     return {
-        handleSelectionChanged,
-        handleDoubleClick,
+        handleSelection,
+        handleDoubleClick: (target: GridRow<ValuesRecord>) => typeof doubleClickAction === "function"
+            ? doubleClickAction(target) : handleDefaultDoubleClick(),
         handleDeleteClick,
         handleEditClick,
         handleAddClick,
@@ -316,5 +293,6 @@ export function useDataGrid(props: DataGridProps, stateProps: DataGridStateProps
         handleImportDataClick,
         setColumns,
         mappedClientActionNames,
+        overrides,
     }
 }

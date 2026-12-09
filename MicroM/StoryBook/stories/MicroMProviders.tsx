@@ -1,6 +1,6 @@
 import { ColorScheme, ColorSchemeProvider, MantineProvider, MantineThemeOverride } from "@mantine/core";
 import { DatesProvider } from "@mantine/dates";
-import { GridGlobalStyles, MicroMRouter, ModalsManager } from "@mcurros2/microm";
+import { MicroMRouter, ModalsManager } from "@mcurros2/microm";
 import "dayjs/locale/es";
 import { PropsWithChildren, useEffect, useMemo, useState } from "react";
 
@@ -12,8 +12,7 @@ export interface MicroMProvidersProps extends PropsWithChildren {
     toggleColorScheme?: (value?: ColorScheme) => void,
     locale?: StorybookLocale,
     withGlobalStyles?: boolean,
-    // micromlib exports GridGlobalStyles but never mounts it; apps must include it for the Grid to follow the theme.
-    withGridGlobalStyles?: boolean,
+    gridTheme?: string,
     initialRoute?: string,
 }
 
@@ -41,7 +40,7 @@ function RouterSandbox({ initialRoute = "", children }: PropsWithChildren<{ init
 }
 
 export function MicroMProviders({
-    theme, colorScheme, toggleColorScheme, locale = "en-US", withGlobalStyles = true, withGridGlobalStyles = true, initialRoute, children
+    theme, colorScheme, toggleColorScheme, locale = "en-US", withGlobalStyles = true, gridTheme = "modern", initialRoute, children
 }: MicroMProvidersProps) {
     const resolvedTheme = useMemo<MantineThemeOverride>(() => ({
         ...theme,
@@ -49,13 +48,19 @@ export function MicroMProviders({
         components: {
             useLocaleFormat: { defaultProps: { initialLocale: locale } },
             ...theme.components,
+            MicroMGrid: {
+                ...theme.components?.MicroMGrid,
+                defaultProps: current => {
+                    const defaults = theme.components?.MicroMGrid?.defaultProps;
+                    return { ...(typeof defaults === "function" ? defaults(current) : defaults), gridTheme };
+                },
+            },
         },
-    }), [theme, colorScheme, locale]);
+    }), [theme, colorScheme, locale, gridTheme]);
 
     return (
         <ColorSchemeProvider colorScheme={colorScheme} toggleColorScheme={toggleColorScheme ?? (() => { })}>
             <MantineProvider theme={resolvedTheme} withGlobalStyles={withGlobalStyles} withNormalizeCSS={withGlobalStyles}>
-                {withGridGlobalStyles && <GridGlobalStyles />}
                 <DatesProvider settings={{ locale: locale === "es-AR" ? "es" : "en", firstDayOfWeek: locale === "es-AR" ? 1 : 0 }}>
                     <ModalsManager animationDuration={0} modalProps={{}}>
                         <RouterSandbox initialRoute={initialRoute}>
