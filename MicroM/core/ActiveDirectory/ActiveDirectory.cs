@@ -3,7 +3,6 @@ using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.DirectoryServices.Protocols;
 using System.Net;
-using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using static MicroM.Extensions.ActiveDirectoryExtensions;
 
@@ -55,41 +54,46 @@ internal sealed record LdapConnectionProfile(
 
 public static class ADCore
 {
-    private static readonly ConcurrentDictionary<string, LdapConnectionProfile> _profileCache = new();
+    private const int InvalidCredentialsErrorCode = 49;
 
-    private static LdapConnectionProfile[] CreateLdapProfiles(int ldapPort, int ldapsPort) => new[]
-    {
+    private static readonly ConcurrentDictionary<string, LdapConnectionProfile> _profileCache = [];
+
+    private static LdapConnectionProfile[] CreateLdapProfiles(int ldapPort, int ldapsPort) =>
+    [
         new LdapConnectionProfile(
-            Name: "LDAPS + Negotiate + Signing + Sealing",
+            Name: "LDAPS + Negotiate",
             Port: ldapsPort,
             UseSsl: true,
-            Signing: true,
-            Sealing: true),
-        new LdapConnectionProfile(
-            Name: "LDAPS + Negotiate + Signing",
-            Port: ldapsPort,
-            UseSsl: true,
-            Signing: true,
+            Signing: false,
             Sealing: false),
+
         new LdapConnectionProfile(
-            Name: "LDAP + Negotiate + Signing + Sealing (cifrado SASL)",
+            Name: "LDAP + Negotiate + Signing + Sealing (SASL encryption)",
             Port: ldapPort,
             UseSsl: false,
             Signing: true,
             Sealing: true)
-    };
+    ];
 
     private static readonly LdapConnectionProfile[] _ldapProfiles = CreateLdapProfiles(389, 636);
 
-    private static bool ValidateServerCertificate(X509Certificate certificate)
+    // Negotiate (Kerberos/NTLM) does not resolve DOMAIN\user in the user name as a simple bind does: the domain must be supplied separately
+    private static NetworkCredential CreateCredential(string user, string password)
     {
-        if (certificate is not X509Certificate2 cert2)
-            return false;
+        int idx = user.IndexOf('\\');
+        if (idx > 0 && idx < user.Length - 1)
+        {
+            return new NetworkCredential(user[(idx + 1)..], password, user[..idx]);
+        }
+        return new NetworkCredential(user, password);
+    }
 
-        using var chain = new X509Chain();
-        chain.ChainPolicy.RevocationMode = X509RevocationMode.Online;
-        chain.ChainPolicy.RevocationFlag = X509RevocationFlag.ExcludeRoot;
-        return chain.Build(cert2);
+    private static string SanitizeServer(string server)
+    {
+        var value = server.Trim();
+        int idx = value.IndexOf("://", StringComparison.Ordinal);
+        if (idx >= 0) value = value[(idx + 3)..];
+        return value.TrimEnd('/');
     }
 
     private static LdapConnection ConnectWithProfile(string server, NetworkCredential credentials, LdapConnectionProfile profile, TimeSpan timeout)
@@ -114,7 +118,6 @@ public static class ADCore
             if (profile.UseSsl)
             {
                 connection.SessionOptions.SecureSocketLayer = true;
-                connection.SessionOptions.VerifyServerCertificate = new VerifyServerCertificateCallback((_, certificate) => ValidateServerCertificate(certificate));
             }
 
             connection.Bind();
@@ -130,13 +133,17 @@ public static class ADCore
     public static LdapConnection CreateServiceConnection(string server, string serviceUser, string servicePwd, TimeSpan? operationTimeout = null)
     {
         var timeout = operationTimeout ?? TimeSpan.FromSeconds(2);
-        var credentials = new NetworkCredential(serviceUser, servicePwd);
+        var credentials = CreateCredential(serviceUser, servicePwd);
 
         if (_profileCache.TryGetValue(server, out LdapConnectionProfile? cachedProfile) && cachedProfile is not null)
         {
             try
             {
                 return ConnectWithProfile(server, credentials, cachedProfile, timeout);
+            }
+            catch (LdapException ex) when (ex.ErrorCode == InvalidCredentialsErrorCode)
+            {
+                throw;
             }
             catch
             {
@@ -155,6 +162,11 @@ public static class ADCore
                 _profileCache.AddOrUpdate(server, profile, (key, old) => profile);
                 return connection;
             }
+            catch (LdapException ex) when (ex.ErrorCode == InvalidCredentialsErrorCode)
+            {
+                // Retrying with another profile only adds failed binds and can lock out the service account
+                throw;
+            }
             catch (Exception ex)
             {
                 errors.Add(new InvalidOperationException($"Failed to connect with profile '{profile.Name}': {ex.Message}", ex));
@@ -164,14 +176,6 @@ public static class ADCore
         throw new AggregateException("Failed to connect with any secure profile to LDAP.", errors);
     }
 
-
-    private static string SanitizeServer(string server)
-    {
-        var value = server.Trim();
-        int idx = value.IndexOf("://", StringComparison.Ordinal);
-        if (idx >= 0) value = value[(idx + 3)..];
-        return value.TrimEnd('/');
-    }
 
     public static async Task<(ADUserRecord? user_record, ADAuthenticationResult verification_result)> AuthenticateUserByEmailAsync(
         string adServer,
