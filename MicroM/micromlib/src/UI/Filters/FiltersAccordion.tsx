@@ -1,6 +1,7 @@
-import { Accordion, AccordionProps, useComponentDefaultProps } from "@mantine/core";
+import { AccordionProps, useComponentDefaultProps } from "@mantine/core";
 import { IconFilter } from "@tabler/icons-react";
 import { PropsWithChildren } from "react";
+import { MicroMAccordion } from "../Core/MicroMAccordion";
 
 export const FiltersAccordionItemValue = 'filters';
 
@@ -22,15 +23,9 @@ export function FiltersAccordion(props: FiltersAccordionProps) {
     const { appliedFiltersCount, filtersTitle, filterTitle, children, ...rest } = useComponentDefaultProps('FiltersAccordion', FiltersAccordionDefaultProps, props);
 
     return (
-        <Accordion {...rest}>
-            <Accordion.Item value={FiltersAccordionItemValue}>
-                <Accordion.Control icon={<IconFilter size="1rem" />}>
-                    {appliedFiltersCount ? `(${appliedFiltersCount}) ` : ''}{appliedFiltersCount === 1 ? filterTitle : filtersTitle}
-                </Accordion.Control>
-                <Accordion.Panel>
-                    {children}
-                </Accordion.Panel>
-            </Accordion.Item>
-        </Accordion>
+        <MicroMAccordion {...rest} itemValue={FiltersAccordionItemValue} icon={<IconFilter size="1rem" />}
+            label={<>{appliedFiltersCount ? `(${appliedFiltersCount}) ` : ''}{appliedFiltersCount === 1 ? filterTitle : filtersTitle}</>}>
+            {children}
+        </MicroMAccordion>
     );
 }
