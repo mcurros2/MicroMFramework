@@ -1,7 +1,9 @@
 ﻿using MicroM.Extensions;
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
 using System.DirectoryServices.Protocols;
 using System.Net;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using static MicroM.Extensions.ActiveDirectoryExtensions;
 
@@ -43,23 +45,133 @@ public static class ADAttributes
     public const string tokenGroups = "tokenGroups";
 }
 
+internal sealed record LdapConnectionProfile(
+    string Name,
+    int Port,
+    bool UseSsl,
+    bool Signing,
+    bool Sealing
+    );
+
 public static class ADCore
 {
-    public static LdapConnection CreateServiceConnection(string server, string serviceUser, string servicePwd)
+    private static readonly ConcurrentDictionary<string, LdapConnectionProfile> _profileCache = new();
+
+    private static LdapConnectionProfile[] CreateLdapProfiles(int ldapPort, int ldapsPort) => new[]
     {
-        var credentials = new NetworkCredential(serviceUser, servicePwd);
-        var directoryIdentifier = new LdapDirectoryIdentifier(server);
+        new LdapConnectionProfile(
+            Name: "LDAPS + Negotiate + Signing + Sealing",
+            Port: ldapsPort,
+            UseSsl: true,
+            Signing: true,
+            Sealing: true),
+        new LdapConnectionProfile(
+            Name: "LDAPS + Negotiate + Signing",
+            Port: ldapsPort,
+            UseSsl: true,
+            Signing: true,
+            Sealing: false),
+        new LdapConnectionProfile(
+            Name: "LDAP + Negotiate + Signing + Sealing (cifrado SASL)",
+            Port: ldapPort,
+            UseSsl: false,
+            Signing: true,
+            Sealing: true)
+    };
 
-        var connection = new LdapConnection(directoryIdentifier, credentials, AuthType.Basic);
+    private static readonly LdapConnectionProfile[] _ldapProfiles = CreateLdapProfiles(389, 636);
 
-        connection.SessionOptions.ProtocolVersion = 3;
-        connection.SessionOptions.ReferralChasing = ReferralChasingOptions.All;
-        connection.Timeout = TimeSpan.FromSeconds(5);
-        connection.AutoBind = true;
+    private static bool ValidateServerCertificate(X509Certificate certificate)
+    {
+        if (certificate is not X509Certificate2 cert2)
+            return false;
 
-        return connection;
+        using var chain = new X509Chain();
+        chain.ChainPolicy.RevocationMode = X509RevocationMode.Online;
+        chain.ChainPolicy.RevocationFlag = X509RevocationFlag.ExcludeRoot;
+        return chain.Build(cert2);
     }
 
+    private static LdapConnection ConnectWithProfile(string server, NetworkCredential credentials, LdapConnectionProfile profile, TimeSpan timeout)
+    {
+        var sanitizedServer = SanitizeServer(server);
+        LdapConnection? connection = null;
+
+        try
+        {
+            var identifier = new LdapDirectoryIdentifier(sanitizedServer, profile.Port);
+            connection = new LdapConnection(identifier, credentials, AuthType.Negotiate)
+            {
+                Timeout = timeout,
+                AutoBind = false
+            };
+
+            connection.SessionOptions.ProtocolVersion = 3;
+            connection.SessionOptions.ReferralChasing = ReferralChasingOptions.None;
+            connection.SessionOptions.Signing = profile.Signing;
+            connection.SessionOptions.Sealing = profile.Sealing;
+
+            if (profile.UseSsl)
+            {
+                connection.SessionOptions.SecureSocketLayer = true;
+                connection.SessionOptions.VerifyServerCertificate = new VerifyServerCertificateCallback((_, certificate) => ValidateServerCertificate(certificate));
+            }
+
+            connection.Bind();
+            return connection;
+        }
+        catch
+        {
+            connection?.Dispose();
+            throw;
+        }
+    }
+
+    public static LdapConnection CreateServiceConnection(string server, string serviceUser, string servicePwd, TimeSpan? operationTimeout = null)
+    {
+        var timeout = operationTimeout ?? TimeSpan.FromSeconds(2);
+        var credentials = new NetworkCredential(serviceUser, servicePwd);
+
+        if (_profileCache.TryGetValue(server, out LdapConnectionProfile? cachedProfile) && cachedProfile is not null)
+        {
+            try
+            {
+                return ConnectWithProfile(server, credentials, cachedProfile, timeout);
+            }
+            catch
+            {
+                _profileCache.TryRemove(server, out _);
+            }
+        }
+
+        var errors = new List<Exception>();
+
+        foreach (var profile in _ldapProfiles)
+        {
+            try
+            {
+                var connection = ConnectWithProfile(server, credentials, profile, timeout);
+
+                _profileCache.AddOrUpdate(server, profile, (key, old) => profile);
+                return connection;
+            }
+            catch (Exception ex)
+            {
+                errors.Add(new InvalidOperationException($"Failed to connect with profile '{profile.Name}': {ex.Message}", ex));
+            }
+        }
+
+        throw new AggregateException("Failed to connect with any secure profile to LDAP.", errors);
+    }
+
+
+    private static string SanitizeServer(string server)
+    {
+        var value = server.Trim();
+        int idx = value.IndexOf("://", StringComparison.Ordinal);
+        if (idx >= 0) value = value[(idx + 3)..];
+        return value.TrimEnd('/');
+    }
 
     public static async Task<(ADUserRecord? user_record, ADAuthenticationResult verification_result)> AuthenticateUserByEmailAsync(
         string adServer,
