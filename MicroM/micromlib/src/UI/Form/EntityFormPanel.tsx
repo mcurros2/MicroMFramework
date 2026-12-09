@@ -10,8 +10,8 @@ export type EntityFormPanelProps = EntityFormPanelBaseProps & EntitySourceProps 
     parentKeys?: ValuesObject;
     bgLight?: DefaultMantineColor;
     bgDark?: DefaultMantineColor;
-    /** Props for the wrapping Card. Replaces the default object entirely when set per instance */
     containerCardProps?: Omit<CardProps, 'children'>;
+    noCardContainer?: boolean;
 };
 
 export const EntityFormPanelDefaultProps: Partial<EntityFormPanelProps> = {
@@ -25,7 +25,7 @@ export const EntityFormPanelDefaultProps: Partial<EntityFormPanelProps> = {
 export function EntityFormPanel(props: EntityFormPanelProps) {
     const mergedProps = useComponentDefaultProps("EntityFormPanel", EntityFormPanelDefaultProps, props);
     const {
-        client, parentKeys, entityConstructor, entityLoader, defaultLoadingComponent, bgLight, bgDark, containerCardProps, ...rest
+        client, parentKeys, noCardContainer, entityConstructor, entityLoader, defaultLoadingComponent, bgLight, bgDark, containerCardProps, ...rest
     } = mergedProps;
 
     const theme = useMantineTheme();
@@ -34,17 +34,36 @@ export function EntityFormPanel(props: EntityFormPanelProps) {
         useResolvedEntityConstructor(client, parentKeys, mergedProps);
 
     return (
-        <Card bg={theme.colorScheme === "light" ? bgLight : bgDark} {...containerCardProps}>
-            {!resolvedEntityConstructor ? (
-                defaultLoadingComponent
-            ) :
-                <EntityFormPage
-                    {...rest}
-                    client={client}
-                    defaultLoadingComponent={defaultLoadingComponent}
-                    entityConstructor={resolvedEntityConstructor}
-                />
+        <>
+            {!noCardContainer &&
+                <Card bg={theme.colorScheme === "light" ? bgLight : bgDark} {...containerCardProps}>
+                    {!resolvedEntityConstructor ? (
+                        defaultLoadingComponent
+                    ) :
+                        <EntityFormPage
+                            {...rest}
+                            client={client}
+                            defaultLoadingComponent={defaultLoadingComponent}
+                            entityConstructor={resolvedEntityConstructor}
+                        />
+                    }
+                </Card>
+
             }
-        </Card>
+            {noCardContainer &&
+                <>
+                    {!resolvedEntityConstructor ? (
+                        defaultLoadingComponent
+                    ) :
+                        <EntityFormPage
+                            {...rest}
+                            client={client}
+                            defaultLoadingComponent={defaultLoadingComponent}
+                            entityConstructor={resolvedEntityConstructor}
+                        />
+                    }
+                </>
+            }
+        </>
     );
 }
