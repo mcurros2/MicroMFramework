@@ -11,11 +11,11 @@ import { getOverriddenActionLabels } from "../DataGrid/ToolBarFunctions";
 import { useDataGrid } from "../DataGrid/useDatagrid";
 import { DataViewLimitData } from "../DataView";
 import { DEFAULT_MAP_CENTER, MapOptions, MarkerProps } from "../GoogleMaps";
-import { DefaultMapClusterProps, GoogleMapCluster, MapClusterOptions, SelectedMarkerProps } from "../GoogleMaps/GoogleMapCluster";
+import { DefaultMapClusterProps, GoogleMapCluster, MapClusterOptions } from "../GoogleMaps/GoogleMapCluster";
 import { GoogleMapsInfoWindow } from "../GoogleMaps/GoogleMapsInfoWindow";
-import { GridSelection } from "../Grid";
 import { DataMapGrid } from "./DataMapGrid";
 import { MapMarkerGroupDefaultFillColor, MapMarkerGroupDefaultLabelOrigin, MapMarkerGroupDefaultSVGIcon, useCreateMarkerOptions, UseCreateMarkerOptionsProps } from "./useCreateMarkerOptions";
+import { useMapSelection } from "./useMapSelection";
 import { LocationGroup, RecordGroupManager, useRecordGroupManager } from "./useRecordGroupManager";
 
 
@@ -112,7 +112,7 @@ export function DataMap(props: DataMapProps) {
         search, limit, entity, parentKeys, viewName, labels,
         enableAdd, enableEdit, enableDelete, enableView, enableExport,
         autoFocus, actionsButtonVariant, toolbarIconVariant, toolbarSize,
-        showActions, filtersFormSize, renderOnlyWhenVisible, columnsOverrides,
+        showActions, filtersFormSize, renderOnlyWhenVisible,
         setInitialFiltersFromColumns, visibleFilters,
         addActionName, editActionName, deleteActionName, viewActionName
     } = effectiveDatagridProps;
@@ -133,13 +133,10 @@ export function DataMap(props: DataMapProps) {
         ...mapOptions, styles: mapStyle
     }), [mapOptions, mapStyle]);
 
-    const [selectedMarkers, setSelectedMarkers] = useState<SelectedMarkerProps>({});
-
     // Grid
 
     //toolbar
     const [searchData, setSearchData] = useState<SelectItem[]>(search?.map(s => { return { value: s, label: s } }) as SelectItem[]);
-    const [selectedRows, setSelectedRows] = useState<GridSelection>([]);
 
     const viewState = useViewState(search, limit);
 
@@ -168,32 +165,10 @@ export function DataMap(props: DataMapProps) {
         map: 'mapTab', mapIcon: <IconMap size="1rem" />,
     };
 
-    const effectiveColumnOverrides = useMemo(() => {
-        if (!entity || !viewName) return undefined;
-        return columnsOverrides ? columnsOverrides : entity.def.views[viewName].gridColumnsOverrides?.(theme);
-    }, [columnsOverrides, entity, theme, viewName]);
-    //
-
-
     // Markers handling
-
-    // Default select records renderer
-    const DefaultSelectRecordsRenderer = useCallback((record: ValuesRecord, recordIndex: number, position: latLng, groupManager: RecordGroupManager, infoWindow: google.maps.InfoWindow, UIAPI: ReturnType<typeof useEntityUI>, theme: MantineTheme) => {
-        if (recordIndex === undefined || recordIndex === null) return;
-
-        setSelectedRows((prevSelectedRows) => {
-            const recid = recordIndex + 1;
-            const isAlreadySelected = prevSelectedRows.some(row => row.recid === recid);
-
-            if (isAlreadySelected) {
-                return prevSelectedRows.filter(row => row.recid !== recid);
-            } else {
-                return [...prevSelectedRows, { ...record, recid }];
-            }
-        });
-
-        return null;
-    }, []);
+    const [markers, setMarkers] = useState<MarkerProps[]>([]);
+    const { selectedIndices, selectedMarkers, onGridSelection, toggleMarker } =
+        useMapSelection(rows, markers, effectiveDatagridProps, dataGridAPI.handleSelection);
 
     // Click handler for selection and Infowindow
     const effectiveInfoWindowRenderer = useMemo(() =>
@@ -201,8 +176,8 @@ export function DataMap(props: DataMapProps) {
         , [InfoWindowRenderer, entity, viewName]);
 
     const effectiveSelectionClickHandler = useMemo(() =>
-        ((entity && viewName) ? entity.def.views[viewName].mapSelectRecordsRenderer : selectRecordsRenderer) ?? DefaultSelectRecordsRenderer
-        , [DefaultSelectRecordsRenderer, entity, selectRecordsRenderer, viewName]);
+        ((entity && viewName) ? entity.def.views[viewName].mapSelectRecordsRenderer : selectRecordsRenderer) ?? toggleMarker
+        , [toggleMarker, entity, selectRecordsRenderer, viewName]);
 
     const getInfoWindowClickHandler = useCallback((record: ValuesRecord, recordIndex: number) => {
         if (!latitudRecordIndex || !longitudRecordIndex) return null;
@@ -254,8 +229,6 @@ export function DataMap(props: DataMapProps) {
         return entity.def.views[viewName].mapMarkerRenderer ?? markerRenderer;
     }, [entity, markerRenderer, viewName]);
 
-
-    const [markers, setMarkers] = useState<MarkerProps[]>([]);
 
     useEffect(() => {
         if (!mapReady || !placesReady || !geocoderReady) return;
@@ -356,38 +329,6 @@ export function DataMap(props: DataMapProps) {
     }, [executeViewState.data, latitudRecordIndex, longitudRecordIndex, dataGridAPI.showSelectCheckbox, centerMarker]);
     // intentionally left out mapReady, placesReady and geocoderReady dependencies to avoid re-rendering the map when the map is not ready yet
 
-    // newMarkers selection
-    useEffect(() => {
-
-        if (selectedRows.length === 0) {
-            setSelectedMarkers({});
-            return;
-        }
-
-        const selectedRowsMap: Record<number, number> = {};
-        selectedRows.forEach((row, index) => {
-            selectedRowsMap[row.recid] = index;
-        });
-
-        // Filtrar y mapear los newMarkers seleccionados
-        const currentSelection = markers.reduce((acc: SelectedMarkerProps, marker) => {
-            if (marker.recordIndex !== undefined && selectedRowsMap[marker.recordIndex + 1] !== undefined) {
-                const dataSetId = marker.dataSetId!;
-                if (!acc[dataSetId]) acc[dataSetId] = {};
-
-                marker.selectedMarkerOptions!.label = selectedRowsMap[marker.recordIndex + 1].toString();
-                marker.selectedOrder = selectedRowsMap[marker.recordIndex + 1];
-
-                acc[dataSetId][marker.recordIndex] = marker;
-            }
-            return acc;
-        }, {});
-
-
-        setSelectedMarkers(currentSelection);
-
-    }, [selectedRows]); // intentionally left out markers dependencies to avoid re-rendering the map when the markers are not ready yet
-
     return (
         <>
             <DataGridToolbar
@@ -429,9 +370,8 @@ export function DataMap(props: DataMapProps) {
                 <Tabs.Panel value={TN.grid} pt="xs">
                     <DataMapGrid
                         {...effectiveDatagridProps}
-                        columnsOverrides={effectiveColumnOverrides}
-                        selectedRows={selectedRows}
-                        setSelectedRows={setSelectedRows}
+                        selectedIndices={selectedIndices}
+                        onGridSelection={onGridSelection}
                         executeViewState={executeViewState}
                         dataGridAPI={dataGridAPI}
                         viewState={viewState}

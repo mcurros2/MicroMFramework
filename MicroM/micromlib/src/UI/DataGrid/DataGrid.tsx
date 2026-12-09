@@ -1,10 +1,10 @@
-import { Box, Card, Group, Select, SelectItem, Space, Text, useComponentDefaultProps, useMantineTheme } from "@mantine/core";
+import { Box, Card, Group, Select, SelectItem, Space, Text, useComponentDefaultProps } from "@mantine/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { areValuesObjectsEqual } from "../../Entity";
 import { AlertError, FakeProgressBar, getInitialSearchData, useExecuteView, useFirstVisible, useModal, useViewState } from "../../UI/Core";
 import { getSelectedRowsLabel, getViewErrorMessage } from "../Core/dataViewLabels";
 import { DataViewLimit, DataViewLimitData } from "../DataView/DataView.types";
-import { Grid } from "../Grid";
+import { GridControl } from "../Grid/Grid";
 import { DataGridProps } from "./DataGrid.types";
 import { DataGridActionsToolbar } from "./DataGridActionsToolbar";
 import { DataGridColumnsMenu } from "./DataGridColumnsMenu";
@@ -29,8 +29,6 @@ export const DataGridDefaultProps: Partial<DataGridProps> = {
     enableEdit: true,
     enableDelete: true,
     enableExport: true,
-    columnBorders: true,
-    rowBorders: false,
     withBorder: true,
     autoSizeColumnsOnLoad: true,
     showActions: true,
@@ -87,14 +85,13 @@ export function DataGrid(props: DataGridProps) {
     const {
         entity, selectionMode, gridHeight, preserveSelection, autoSelectFirstRow, autoFocus, toolbarIconVariant, actionsButtonVariant,
         enableAdd, enableEdit, enableDelete, enableView, enableExport, columnBorders, autoSizeColumnsOnLoad, rowBorders, withBorder,
-        labels, columnsOverrides, toolbarSize, viewName, showActions, renderOnlyWhenVisible, filtersFormSize, parentKeys, search,
+        labels, toolbarSize, viewName, showActions, renderOnlyWhenVisible, filtersFormSize, parentKeys, search,
         limit, parentFormAPI, showToolbar, showActionsToolbar, enableImport, setInitialFiltersFromColumns, visibleFilters, formMode,
         showColumnsConfigMenu, showSelectRowsButton, maxSearchTerms, minGridHeight, refreshOnInit, onSearch, onSearchTextChange,
         addActionName, editActionName, deleteActionName, viewActionName, splitSearchTerms, filterValues, showFiltersButton, showAppliedFilters,
         showOpenInModalButton
     } = props;
 
-    const theme = useMantineTheme();
     const modals = useModal();
 
     const visibilityDivRef = useRef<HTMLDivElement>(null);
@@ -151,11 +148,6 @@ export function DataGrid(props: DataGridProps) {
             onClosed: () => viewState.setRefresh(prev => !prev),
         });
     };
-
-    const effectiveColumnOverrides = useMemo(() => {
-        if (!entity || !viewName) return columnsOverrides;
-        return columnsOverrides ? columnsOverrides : entity?.def.views[viewName]?.gridColumnsOverrides?.(theme) ?? columnsOverrides;
-    }, [columnsOverrides, entity, theme, viewName]);
 
     const [openColumnsConfigMenu, setOpenColumnsConfigMenu] = useState(false);
 
@@ -289,21 +281,31 @@ export function DataGrid(props: DataGridProps) {
                         {!isLoading && executeViewState.error &&
                             <AlertError mb="xs">Error: {getViewErrorMessage(executeViewState.error, labels?.fetchErrorLabel)}</AlertError>
                         }
-                        <Grid
+                        <GridControl
                             columns={columns}
                             rows={rows}
                             onDoubleClick={dataGridAPI.handleDoubleClick}
                             gridHeight={gridHeight === 'auto' ? effectiveMinGridHeight : gridHeight}
                             preserveSelection={preserveSelection}
-                            onSelectionChanged={dataGridAPI.handleSelectionChanged}
+                            onGridSelection={dataGridAPI.handleSelection}
                             showSelectCheckbox={dataGridAPI.showSelectCheckbox}
                             autoSelectFirstRow={autoSelectFirstRow}
                             selectionMode={selectionMode}
                             columnBorders={columnBorders}
                             autoSizeColumnsOnLoad={autoSizeColumnsOnLoad}
+                            autoSizeMax={props.autoSizeMax}
+                            autoSizeSampleRows={props.autoSizeSampleRows}
                             rowBorders={rowBorders}
                             withBorder={withBorder}
-                            columnsOverrides={effectiveColumnOverrides}
+                            gridTheme={props.gridTheme}
+                            currentCellIndicator={props.currentCellIndicator}
+                            currentRowIndicator={props.currentRowIndicator}
+                            compact={props.compact}
+                            striped={props.striped}
+                            highlightOnHover={props.highlightOnHover}
+                            styles={props.styles}
+                            classNames={props.classNames}
+                            minRowHeight={props.minRowHeight}
                             timeZoneOffset={entity?.API.client.TIMEZONE_OFFSET}
                         />
                     </Box>

@@ -23,7 +23,7 @@ export function DataGridForm(props: DataGridFormProps) {
         title, icon, helpText, formMode, showTitle, entity,
         enableAdd, enableDelete, enableEdit, customTitle,
         enableView, ...gridProps
-    } = useComponentDefaultProps('DataGridForm', props, DataGridFormDefaultProps);
+    } = useComponentDefaultProps('DataGridForm', DataGridFormDefaultProps, props);
 
     const theme = useMantineTheme();
     //const gridRef = useRef(null);

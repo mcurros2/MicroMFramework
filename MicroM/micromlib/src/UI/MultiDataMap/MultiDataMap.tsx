@@ -128,11 +128,11 @@ export function MultiDataMap(props: MultiDataMapProps) {
     // Grids
     // 
 
-    const data1 = useMultiDataMapGrid({ dataMapView: dataMapView1, viewState, mapReady, geocoderReady, placesReady, clearSelectionOnActionExecuted });
-    const data2 = useMultiDataMapGrid({ dataMapView: dataMapView2!, viewState, mapReady, geocoderReady, placesReady, clearSelectionOnActionExecuted });
-    const data3 = useMultiDataMapGrid({ dataMapView: dataMapView3!, viewState, mapReady, geocoderReady, placesReady, clearSelectionOnActionExecuted });
-    const data4 = useMultiDataMapGrid({ dataMapView: dataMapView4!, viewState, mapReady, geocoderReady, placesReady, clearSelectionOnActionExecuted });
-    const data5 = useMultiDataMapGrid({ dataMapView: dataMapView5!, viewState, mapReady, geocoderReady, placesReady, clearSelectionOnActionExecuted });
+    const data1 = useMultiDataMapGrid({ dataMapView: dataMapView1, viewState, selectionMode, mapReady, geocoderReady, placesReady, clearSelectionOnActionExecuted });
+    const data2 = useMultiDataMapGrid({ dataMapView: dataMapView2!, viewState, selectionMode, mapReady, geocoderReady, placesReady, clearSelectionOnActionExecuted });
+    const data3 = useMultiDataMapGrid({ dataMapView: dataMapView3!, viewState, selectionMode, mapReady, geocoderReady, placesReady, clearSelectionOnActionExecuted });
+    const data4 = useMultiDataMapGrid({ dataMapView: dataMapView4!, viewState, selectionMode, mapReady, geocoderReady, placesReady, clearSelectionOnActionExecuted });
+    const data5 = useMultiDataMapGrid({ dataMapView: dataMapView5!, viewState, selectionMode, mapReady, geocoderReady, placesReady, clearSelectionOnActionExecuted });
 
     const IconData1 = data1.dgProps.tabIcon ?? data1.dgProps.entity?.Icon;
     const IconData2 = data2.dgProps.tabIcon ?? data2.dgProps.entity?.Icon;
@@ -315,9 +315,8 @@ export function MultiDataMap(props: MultiDataMapProps) {
                     <Tabs.Panel value={TN.tab1} pt="xs">
                         <DataMapGrid
                             {...data1.dgProps}
-                            columnsOverrides={data1.actualColumnsOverrides}
-                            selectedRows={data1.selectedRows}
-                            setSelectedRows={data1.setSelectedRows}
+                            selectedIndices={data1.selectedIndices}
+                            onGridSelection={data1.onGridSelection}
                             executeViewState={data1.executeViewState}
                             dataGridAPI={data1.dataGridAPI}
                             viewState={data1.viewState}
@@ -333,9 +332,8 @@ export function MultiDataMap(props: MultiDataMapProps) {
                     <Tabs.Panel value={TN.tab2} pt="xs">
                         <DataMapGrid
                             {...data2.dgProps}
-                            columnsOverrides={data2.actualColumnsOverrides}
-                            selectedRows={data2.selectedRows}
-                            setSelectedRows={data2.setSelectedRows}
+                            selectedIndices={data2.selectedIndices}
+                            onGridSelection={data2.onGridSelection}
                             executeViewState={data2.executeViewState}
                             dataGridAPI={data2.dataGridAPI}
                             viewState={data2.viewState}
@@ -351,9 +349,8 @@ export function MultiDataMap(props: MultiDataMapProps) {
                     <Tabs.Panel value={TN.tab3} pt="xs">
                         <DataMapGrid
                             {...data3.dgProps}
-                            columnsOverrides={data3.actualColumnsOverrides}
-                            selectedRows={data3.selectedRows}
-                            setSelectedRows={data3.setSelectedRows}
+                            selectedIndices={data3.selectedIndices}
+                            onGridSelection={data3.onGridSelection}
                             executeViewState={data3.executeViewState}
                             dataGridAPI={data3.dataGridAPI}
                             viewState={data3.viewState}
@@ -369,9 +366,8 @@ export function MultiDataMap(props: MultiDataMapProps) {
                     <Tabs.Panel value={TN.tab4} pt="xs">
                         <DataMapGrid
                             {...data4.dgProps}
-                            columnsOverrides={data4.actualColumnsOverrides}
-                            selectedRows={data4.selectedRows}
-                            setSelectedRows={data4.setSelectedRows}
+                            selectedIndices={data4.selectedIndices}
+                            onGridSelection={data4.onGridSelection}
                             executeViewState={data4.executeViewState}
                             dataGridAPI={data4.dataGridAPI}
                             viewState={data4.viewState}
@@ -387,9 +383,8 @@ export function MultiDataMap(props: MultiDataMapProps) {
                     <Tabs.Panel value={TN.tab5} pt="xs">
                         <DataMapGrid
                             {...data5.dgProps}
-                            columnsOverrides={data5.actualColumnsOverrides}
-                            selectedRows={data5.selectedRows}
-                            setSelectedRows={data5.setSelectedRows}
+                            selectedIndices={data5.selectedIndices}
+                            onGridSelection={data5.onGridSelection}
                             executeViewState={data5.executeViewState}
                             dataGridAPI={data5.dataGridAPI}
                             viewState={data5.viewState}

@@ -1,8 +1,8 @@
 import { MantineNumberSize } from "@mantine/core";
-import { DataResult, OperationStatus, ValuesObject } from "../../client";
+import { DataResult, OperationStatus, ValuesObject, ValuesRecord } from "../../client";
 import { ActionIconVariant, ButtonVariant, EntityUILabels, FormMode, UseEntityUIProps } from "../Core";
 import { DataViewLimit, DataViewSearchCallback } from "../DataView/DataView.types";
-import { GridColumnsOverrides, GridRecord, GridSelection, GridSelectionMode } from "../Grid";
+import { GridAppearance, GridColumnsOverrides, GridRow, GridSelection, GridSelectionMode, GridSelectionSnapshot } from "../Grid";
 import { DataGridToolbarSizes } from "./DataGridToolbar";
 
 export interface DataGridStateProps {
@@ -23,13 +23,19 @@ export interface DataGridLabels extends EntityUILabels {
 
 export type DataGridSelectionChangedCallback = (selection: GridSelection, keys: DataGridSelectionKeys) => void
 
-export interface DataGridProps extends UseEntityUIProps {
+export interface DataGridSelectionSnapshot extends GridSelectionSnapshot<ValuesRecord> {
+    /** Resolve simple and compound entity keys on demand, in source order. */
+    keys(): Iterable<ValuesObject>;
+}
+
+export interface DataGridProps extends UseEntityUIProps, GridAppearance {
     viewName?: string,
     search?: string[],
     retainSearch?: string,
     limit?: DataViewLimit,
     refreshOnInit?: boolean,
-    selectionMode: GridSelectionMode,
+    selectionMode?: GridSelectionMode,
+    minRowHeight?: number,
     preserveSelection?: boolean,
     autoFocus?: boolean,
     onDataRefresh?: (result: OperationStatus<DataResult[]>) => void,
@@ -63,12 +69,9 @@ export interface DataGridProps extends UseEntityUIProps {
     splitSearchTerms?: boolean,
 
     // grid
-    columnBorders?: boolean,
-    rowBorders?: boolean,
-    withBorder?: boolean,
     autoSizeColumnsOnLoad?: boolean,
     labels?: DataGridLabels,
-    columnsOverrides?: GridColumnsOverrides,
+    columnsOverrides?: GridColumnsOverrides<ValuesRecord>,
     renderOnlyWhenVisible?: boolean,
 
     showToolbar?: boolean,
@@ -80,8 +83,10 @@ export interface DataGridProps extends UseEntityUIProps {
     minGridHeight?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'none',
 
     autoSelectFirstRow?: boolean,
+    onSelectionSnapshot?: (selection: DataGridSelectionSnapshot) => void,
+    /** @deprecated Materializes all selected records and keys. Prefer onSelectionSnapshot. */
     onSelectionChanged?: DataGridSelectionChangedCallback,
-    doubleClickAction?: 'edit' | 'view' | 'none' | ((record: GridRecord) => void),
+    doubleClickAction?: 'edit' | 'view' | 'none' | ((target: GridRow<ValuesRecord>) => void),
     formMode?: FormMode,
 
     notExportableColumns?: number[],

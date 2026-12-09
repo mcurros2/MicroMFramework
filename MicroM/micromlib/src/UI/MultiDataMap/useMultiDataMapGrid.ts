@@ -1,14 +1,16 @@
 import { MantineTheme, useComponentDefaultProps, useMantineTheme } from "@mantine/core";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type Dispatch, type ReactNode, type SetStateAction, useCallback, useEffect, useMemo, useState } from "react";
 import { ValuesRecord } from "../../client";
-import { latLng, useEntityUI, useExecuteView, useModal, useViewState } from "../Core";
+import { useExecuteView, useModal, useViewState } from "../Core";
 import { useDataGrid } from "../DataGrid/useDatagrid";
-import { DataMapMarkerProps } from "../DataMap";
+import { DataMapMarkerProps, type DataMapSelectRecordsRenderer } from "../DataMap";
 import { DataMapDefaultDataGridProps } from "../DataMap/DataMap";
 import { MapMarkerGroupDefaultFillColor, MapMarkerGroupDefaultLabelOrigin, MapMarkerGroupDefaultSVGIcon, useCreateMarkerOptions } from "../DataMap/useCreateMarkerOptions";
-import { LocationGroup, RecordGroupManager, useRecordGroupManager } from "../DataMap/useRecordGroupManager";
-import { DefaultMapClusterProps, MarkerProps, SelectedMarkerProps } from "../GoogleMaps";
-import { GridSelection, GridSelectionMode } from "../Grid";
+import { useMapSelection } from "../DataMap/useMapSelection";
+import { LocationGroup, useRecordGroupManager } from "../DataMap/useRecordGroupManager";
+import { DefaultMapClusterProps, MarkerProps, type SelectedMarkerProps } from "../GoogleMaps";
+import type { GridSelectionMode } from "../Grid";
+import type { GridSelectionHandler } from "../Grid/selection";
 import { MultiDataMapViewProps } from "./MultiDataMap";
 
 export interface UseMultiDataMapGridProps {
@@ -20,28 +22,47 @@ export interface UseMultiDataMapGridProps {
     geocoderReady: boolean,
     clearSelectionOnActionExecuted?: boolean
 }
+
+// Keep the public hook tied to the same contracts as the grid. Inferred nested
+// return types can expose source-only module aliases in the packaged declarations.
+export interface MultiDataMapGrid {
+    dgProps: MultiDataMapViewProps & { selectionMode: GridSelectionMode };
+    viewState: ReturnType<typeof useViewState>;
+    executeViewState: ReturnType<typeof useExecuteView>;
+    dataGridAPI: ReturnType<typeof useDataGrid>;
+    actualColumnsOverrides: MultiDataMapViewProps["columnsOverrides"];
+    actualSelectionClickHandler: DataMapSelectRecordsRenderer;
+    selectedIndices: readonly number[];
+    setSelectedIndices: Dispatch<SetStateAction<readonly number[]>>;
+    onGridSelection: GridSelectionHandler<ValuesRecord>;
+    getInfoWindowClickHandler: (dataSetId: string, record: ValuesRecord, recordIndex: number) =>
+        ((infoWindow: google.maps.InfoWindow) => ReactNode) | null;
+    markers: MarkerProps[];
+    selectedMarkers: SelectedMarkerProps;
+    showOnMap: boolean;
+    setShowOnMap: Dispatch<SetStateAction<boolean>>;
+    centerMarker?: MarkerProps;
+}
+
 export function useMultiDataMapGrid({
     dataMapView, viewState, selectionMode, mapReady, placesReady, geocoderReady, clearSelectionOnActionExecuted
-}: UseMultiDataMapGridProps) {
+}: UseMultiDataMapGridProps): MultiDataMapGrid {
     const theme = useMantineTheme();
     const modal = useModal();
 
-    const [selectedRows, setSelectedRows] = useState<GridSelection>([]);
-    const [selectedMarkers, setSelectedMarkers] = useState<SelectedMarkerProps>({});
     const [showOnMap, setShowOnMap] = useState(true);
 
     const defaultProps = useComponentDefaultProps('MultiDataMapView', DataMapDefaultDataGridProps, dataMapView);
 
     // Handler for clearingSelection after executing an action
-    const handleActionExecuted = useCallback((actionName: string, result?: boolean) => {
+    function handleActionExecuted(actionName: string, result?: boolean) {
         if (defaultProps.onActionExecuted) defaultProps.onActionExecuted(actionName, result);
-        if (clearSelectionOnActionExecuted) if (result) setSelectedRows([]);
-    }, [clearSelectionOnActionExecuted, defaultProps]);
-
-    const dgProps = useMemo(() => ({ ...defaultProps, onActionExecuted: handleActionExecuted, selectionMode: selectionMode || 'multi' }), [defaultProps, handleActionExecuted, selectionMode]);
+        if (clearSelectionOnActionExecuted && result) setSelectedIndices([]);
+    }
+    const dgProps: MultiDataMapGrid["dgProps"] = { ...defaultProps, onActionExecuted: handleActionExecuted, selectionMode: selectionMode ?? "multi" };
 
     const {
-        entity, viewName, columnsOverrides,
+        entity, viewName,
         latitudRecordIndex, longitudRecordIndex,
         markerRenderer, InfoWindowRenderer, groupMarkerRenderer, selectRecordsRenderer, parentKeys, centerMarkerColumnIndex
     } = dgProps;
@@ -54,35 +75,14 @@ export function useMultiDataMapGrid({
     const dataGridAPI = useDataGrid(dgProps, { executeViewState, setRefresh: viewState.setRefresh, setSearchText: viewState.setSearchText });
 
     const actualColumnsOverrides = useMemo(() => {
-        if (!entity || !viewName) {
-            if (!viewName && entity) console.warn(`MultiDataMapView: viewName not specified for ${entity?.name}`);
-            return undefined;
-        }
-        return columnsOverrides ? columnsOverrides : entity.def.views[viewName].gridColumnsOverrides?.(theme);
-    }, [columnsOverrides, entity, theme, viewName]);
+        if (!viewName && entity) console.warn(`MultiDataMapView: viewName not specified for ${entity?.name}`);
+        return dataGridAPI.overrides;
+    }, [dataGridAPI.overrides, entity, viewName]);
 
+    const [markers, setMarkers] = useState<MarkerProps[]>([]);
+    const { selectedIndices, setSelectedIndices, onGridSelection, toggleMarker, selectedMarkers } =
+        useMapSelection(dataGridAPI.rows, markers, dgProps, dataGridAPI.handleSelection);
     const getMarkerOptions = useCreateMarkerOptions();
-
-    // Default selected records renderer
-    const DefaultSelectRecordsRenderer = useCallback((record: ValuesRecord, recordIndex: number, position: latLng, groupManager: RecordGroupManager, infoWindow: google.maps.InfoWindow, UIAPI: ReturnType<typeof useEntityUI>, theme: MantineTheme) => {
-        if (recordIndex === undefined || recordIndex === null) return;
-
-        setSelectedRows((prevSelectedRows) => {
-            const recid = recordIndex + 1;
-
-            const isAlreadySelected = prevSelectedRows.some(row => row.recid === recid);
-
-            if (isAlreadySelected) {
-                return prevSelectedRows.filter(row => row.recid !== recid);
-            } else {
-                return [...prevSelectedRows, { ...record, recid }];
-            }
-
-
-        });
-
-        return null;
-    }, [setSelectedRows]);
 
     // Click handler for selection and Infowindow
     const actualInfoWindowRenderer = useMemo(() =>
@@ -90,8 +90,8 @@ export function useMultiDataMapGrid({
         , [InfoWindowRenderer, entity, viewName]);
 
     const actualSelectionClickHandler = useMemo(() =>
-        ((entity && viewName) ? entity.def.views[viewName].mapSelectRecordsRenderer : selectRecordsRenderer) ?? DefaultSelectRecordsRenderer
-        , [entity, viewName, selectRecordsRenderer, DefaultSelectRecordsRenderer]);
+        ((entity && viewName) ? entity.def.views[viewName].mapSelectRecordsRenderer : selectRecordsRenderer) ?? toggleMarker
+        , [entity, viewName, selectRecordsRenderer, toggleMarker]);
 
     // InfoWindow Click handler
     const getInfoWindowClickHandler = useCallback((dataSetId: string, record: ValuesRecord, recordIndex: number) => {
@@ -115,7 +115,7 @@ export function useMultiDataMapGrid({
             return clickHandler;
         }
 
-    }, [actualInfoWindowRenderer, actualSelectionClickHandler, dataGridAPI.UIAPI, dataGridAPI.showSelectCheckbox, groupManager, latitudRecordIndex, longitudRecordIndex, theme, modal]);
+    }, [actualInfoWindowRenderer, actualSelectionClickHandler, dataGridAPI.UIAPI, dataGridAPI.showSelectCheckbox, groupManager, latitudRecordIndex, longitudRecordIndex, theme, modal, entity]);
 
     // Group Markers
     const defaultGroupMarkerRenderer = useCallback((group: LocationGroup, markerOptions: DataMapMarkerProps, theme: MantineTheme) => {
@@ -147,7 +147,6 @@ export function useMultiDataMapGrid({
 
 
     const [centerMarker, setCenterMarker] = useState<MarkerProps | undefined>(undefined);
-    const [markers, setMarkers] = useState<MarkerProps[]>([]);
 
     useEffect(() => {
         if (!viewName) return;
@@ -255,37 +254,6 @@ export function useMultiDataMapGrid({
     }, [executeViewState.data, latitudRecordIndex, longitudRecordIndex, dataGridAPI.showSelectCheckbox, showOnMap, mapReady, placesReady, geocoderReady, centerMarkerColumnIndex, viewName]);
 
 
-    // newMarkers selection
-    useEffect(() => {
-
-        if (selectedRows.length === 0) {
-            setSelectedMarkers({});
-            return;
-        }
-
-        const selectedRowsMap: Record<number, number> = {};
-        selectedRows.forEach((row, index) => {
-            selectedRowsMap[row.recid] = index;
-        });
-
-        // Filtrar y mapear los newMarkers seleccionados
-        const currentSelection = markers.reduce((acc: SelectedMarkerProps, marker) => {
-            if (marker.recordIndex !== undefined && selectedRowsMap[marker.recordIndex + 1] !== undefined) {
-                const dataSetId = marker.dataSetId!;
-                if (!acc[dataSetId]) acc[dataSetId] = {};
-
-                marker.selectedMarkerOptions!.label = selectedRowsMap[marker.recordIndex + 1].toString();
-                marker.selectedOrder = selectedRowsMap[marker.recordIndex + 1];
-
-                acc[dataSetId][marker.recordIndex] = marker;
-            }
-            return acc;
-        }, {} as SelectedMarkerProps);
-
-        setSelectedMarkers(currentSelection);
-
-    }, [selectedRows]); // el resto de las dependencias está intencionalmente dejado fuera
-
     return {
         dgProps,
         viewState,
@@ -294,8 +262,9 @@ export function useMultiDataMapGrid({
         actualColumnsOverrides,
         //actualInfoWindowRenderer,
         actualSelectionClickHandler,
-        selectedRows,
-        setSelectedRows,
+        selectedIndices,
+        setSelectedIndices,
+        onGridSelection,
         getInfoWindowClickHandler,
         //actualGroupMarkerRenderer,
         //actualMarkerRenderer,

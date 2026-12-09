@@ -1,13 +1,13 @@
 import { Menu, ScrollArea } from "@mantine/core";
 import { IconCircleCheck, IconCircleDashedCheck } from "@tabler/icons-react";
-import { GridColumn } from "../Grid/Grid";
+import type { GridColumn, GridSourceRecord } from "../Grid";
 
-export interface DataGridColumnsMenuProps {
-    columns?: GridColumn[],
-    setColumns: (columns: GridColumn[]) => void,
+export interface DataGridColumnsMenuProps<T = GridSourceRecord> {
+    columns?: GridColumn<T>[],
+    setColumns: (columns: GridColumn<T>[]) => void,
     setOpened: (opened: boolean) => void,
 }
-export function DataGridColumnsMenu(props: DataGridColumnsMenuProps) {
+export function DataGridColumnsMenu<T>(props: DataGridColumnsMenuProps<T>) {
     const { columns, setOpened, setColumns } = props;
 
     return (
@@ -19,8 +19,7 @@ export function DataGridColumnsMenu(props: DataGridColumnsMenuProps) {
                             key={`gridColumnsMenu-${index}`}
                             icon={column.hidden ? <IconCircleDashedCheck size="1rem" /> : <IconCircleCheck size="1rem" />}
                             onClick={(e) => {
-                                column.hidden = !column.hidden;
-                                setColumns([...columns]);
+                                setColumns(columns.map((c, i) => i === index ? { ...c, hidden: !c.hidden } : c));
                                 //setOpened(false);
                             }}
                         >

@@ -2,14 +2,14 @@
 import { ModalSettings } from '@mantine/modals/lib/context';
 import { Entity, EntityDefinition } from "../../Entity";
 import { FormMode, useModal } from "../Core";
-import { DataGridForm } from "../DataGrid";
+import { DataGridForm, DataGridFormProps } from "../DataGrid";
 import { GridSelectionMode } from "../Grid";
 
 export interface useDataGridFormType {
     open: ({ entity, viewName, onClosed, selectionMode, modalProps, search, modalTitle, gridTitle }: ModalDataGridProps) => void;
 }
 
-export interface ModalDataGridProps {
+export interface ModalDataGridProps extends DataGridFormProps {
     entity: Entity<EntityDefinition>,
     viewName: string,
     onClosed?: () => void,
@@ -29,11 +29,11 @@ export function useDataGridForm() {
     const modals = useModal();
 
     const open = async (props: ModalDataGridProps) => {
-        const { entity, viewName, onClosed, modalProps, selectionMode, search, modalTitle, gridTitle, formMode } = { ...defaultProps, ...props };
+        const { entity, viewName, onClosed, modalProps, selectionMode, search, modalTitle, gridTitle, formMode, ...gridProps } = { ...defaultProps, ...props };
 
         const handleClosed = async () => {
             if (onClosed) {
-                onClosed();
+                await onClosed();
             }
         }
 
@@ -47,8 +47,10 @@ export function useDataGridForm() {
                     selectionMode={selectionMode ?? 'single'}
                     customTitle={gridTitle}
                     search={search}
+                    {...gridProps}
                 />,
                 modalProps: {
+                    ...defaultProps.modalProps,
                     ...modalProps,
                     trapFocus: true,
                     returnFocus: true,
