@@ -43,24 +43,6 @@ export function GridSurface<T>(options: SurfaceProps<T>) {
     return <MountedGrid key={schema.key} options={options} definitions={schema.definitions} sizingColumns={schema.columns} view={view} />;
 }
 
-function revealRestoredCell<T>(api: GridApi<T>, host: HTMLElement) {
-    const cell = api.navigation.getCurrentCell();
-    if (!cell) return;
-
-    // getHeaderRect returns null for an offscreen column. For a visible column wider
-    // than the available space, aligning either edge would move the user's reading position.
-    const column = api.columns.getHeaderRect(cell.columnIndex);
-    if (column) {
-        const header = host.querySelector(".kdg-header-row")?.getBoundingClientRect();
-        const spacer = host.querySelector(".kdg-header-spacer")?.getBoundingClientRect();
-        if (header && spacer && column.width > header.width - spacer.width) {
-            api.viewport.ensureRowVisible(cell.sourceIndex);
-            return;
-        }
-    }
-    api.viewport.ensureCellVisible(cell);
-}
-
 function MountedGrid<T>({ options, definitions, sizingColumns, view }: {
     options: SurfaceProps<T>;
     definitions: ReturnType<typeof buildColumns<T>>;
@@ -112,7 +94,8 @@ function MountedGrid<T>({ options, definitions, sizingColumns, view }: {
             }
             if (revealAfterSizing.current) {
                 revealAfterSizing.current = false;
-                revealRestoredCell(api, box);
+                const cell = api.navigation.getCurrentCell();
+                if (cell) api.viewport.ensureCellVisible(cell);
                 if (!autoSizeColumnsOnLoad) observer.disconnect();
             }
         };
@@ -136,7 +119,7 @@ function MountedGrid<T>({ options, definitions, sizingColumns, view }: {
             <ColumnsContext.Provider value={columns}>
                 <KDataGrid<T> apiRef={apiRef} dataset={empty} columns={definitions}
                     className={className} multiSelect={!single} minRowHeight={minHeight}
-                    autoSizeSampleRows={autoSizeSampleRows}
+                    autoSizeSampleRows={autoSizeSampleRows} emptyArea={options.emptyArea}
                     currentCellIndicator={options.currentCellIndicator} currentRowIndicator={options.currentRowIndicator}
                     onSelectionChange={({ api }) => { publish(api); }}
                     onColumnResizeEnd={({ columnIndex, finalWidth }) => {

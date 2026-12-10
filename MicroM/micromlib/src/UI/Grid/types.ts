@@ -22,6 +22,8 @@ export interface GridStyleParams {
 }
 
 export interface GridAppearance extends GridStyleParams {
+    /** Continue the row pattern into unused space. Defaults to "plain". */
+    emptyArea?: KDataGridOptions<unknown>["emptyArea"];
     /** Default automatic width limit for columns without their own limit (20rem by default). */
     autoSizeMax?: GridColumn["autoSizeMax"];
     /** Include the first rows in display order alongside visible rows when sizing (default 100, 0 for visible only). */
@@ -65,7 +67,7 @@ export interface GridCell<T> extends GridRow<T> {
 
 export interface GridColumn<T = GridSourceRecord> extends Pick<ColumnDefinition<T>,
     "width" | "minWidth" | "maxWidth" | "wrapMode" |
-    "sortable" | "resizable" | "reorderable" | "comparator" | "sortValueAccessor" |
+    "sortable" | "resizable" | "reorderable" | "frozen" | "comparator" | "sortValueAccessor" |
     "cellClassName" | "cellStyle" | "headerClassName" | "headerStyle"> {
     /** Stable identity across refreshes. Defaults to reading row[field]. */
     field: string;

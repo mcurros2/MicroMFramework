@@ -291,6 +291,7 @@ export function DataGrid(props: DataGridProps) {
                             showSelectCheckbox={dataGridAPI.showSelectCheckbox}
                             autoSelectFirstRow={autoSelectFirstRow}
                             selectionMode={selectionMode}
+                            emptyArea={props.emptyArea}
                             columnBorders={columnBorders}
                             autoSizeColumnsOnLoad={autoSizeColumnsOnLoad}
                             autoSizeMax={props.autoSizeMax}

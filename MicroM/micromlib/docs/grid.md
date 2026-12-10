@@ -9,7 +9,7 @@ import { DataGrid, type GridColumnsOverrides, type ValuesRecord } from "@mcurros
 
 const columns: GridColumnsOverrides<ValuesRecord> = {
     0: { hidden: true },
-    1: { text: "Customer", wrapMode: "word" },
+    1: { text: "Customer", frozen: true, wrapMode: "word" },
     2: {
         text: "Active",
         renderCell: ({ value }) => <strong>{value ? "Yes" : "No"}</strong>,
@@ -25,6 +25,8 @@ const columns: GridColumnsOverrides<ValuesRecord> = {
     doubleClickAction={({ row }) => console.log(row[0])}
 />
 ```
+
+The selection checkbox stays on the left whenever it is shown. Use [`frozen: true`](https://github.com/KirillBorounovUAI/KDataGrid/blob/v0.7.0/docs/src/content/docs/guias/ancho-orden-autosize.mdx#congelar-columnas) in a column or override to keep other fields beside it. On narrow screens the grid temporarily releases columns from the right, keeping the checkbox fixed as long as space allows.
 
 Override keys are zero-based positions in the query result, even after hiding or moving columns. Hidden values remain available for actions. To share a definition, set `gridColumnsOverrides: theme => columns` on the entity view. Screen overrides take precedence as a set. The column menu can override initial visibility.
 
@@ -112,6 +114,7 @@ Add `MicroMGrid` to your Mantine theme once. This key covers local grids, entity
                 autoSizeMax: "20rem",
                 autoSizeSampleRows: 100,
                 striped: true,
+                emptyArea: "rows",
                 columnBorders: true,
                 rowBorders: false,
                 currentCellIndicator: "keyboard",
@@ -125,11 +128,12 @@ Add `MicroMGrid` to your Mantine theme once. This key covers local grids, entity
 ```
 
 - `compact` reduces padding and leaves a little more space above and below header text. Wrapped content can still make a row taller.
+- `emptyArea: "rows"` continues the stripes and dividers below the data and extends each row to the right edge. The extra space contains no records. The default is `"plain"`.
 - `striped` tints alternate rows. Override the tint with `--kdg-row-alternate-bg`. Use `false` for a uniform surface or omit the prop to follow the grid theme.
 - `columnBorders` shows one vertical divider per column. With `false`, a short mark identifies resizable headers. Drag either mark to resize.
 - `rowBorders` controls horizontal lines between rows. Set it to `false` to hide them, `true` to show them, or omit it to keep the theme default. The header separator stays visible.
 - Hover highlights sortable or reorderable headers. Set `--kdg-header-hover-bg` in `styles.root` to a translucent color, or use `transparent` to disable the highlight.
-- Both [position indicators](https://github.com/KirillBorounovUAI/KDataGrid/blob/v0.6.1/docs/src/content/docs/estilos/seleccion-celda-actual-y-foco.mdx) default to `"always"`. Use `"never"` to hide either one. The example shows the cell outline during keyboard navigation and hides the row marker when the two overlap. Selection stays visible.
+- Both [position indicators](https://github.com/KirillBorounovUAI/KDataGrid/blob/v0.7.0/docs/src/content/docs/estilos/seleccion-celda-actual-y-foco.mdx) default to `"always"`. Use `"never"` to hide either one. The example shows the cell outline during keyboard navigation and hides the row marker when the two overlap. Selection stays visible.
 
 If your app already exposes a CSS color that follows the active scheme, use `styles: { root: { "--kdg-accent-color": "var(--brand-color)" } }`. The accent colors focus, selection, sorting and checkboxes. Set `--kdg-row-selected-bg` to choose a separate selection background.
 
@@ -145,9 +149,9 @@ Explicit props override application defaults. Local `styles` take precedence ove
 
 Available parts are `root`, `header`, `headerCell`, `row`, `cell`, `selectedRow`, `currentCell`, `sortIndicator`, `resizeHandle`, `checkbox` and `scrollbar`. Use `selectedRow` for the cells that paint the selection and `scrollbar` for the vertical track.
 
-Set the [vertical scrollbar variables](https://github.com/KirillBorounovUAI/KDataGrid/blob/v0.6.1/docs/src/content/docs/estilos/encabezados-bordes-y-densidad.mdx#barra-de-desplazamiento-vertical) in `styles.root` to match your application. The horizontal scrollbar uses the browser and page styles.
+Set the [vertical scrollbar variables](https://github.com/KirillBorounovUAI/KDataGrid/blob/v0.7.0/docs/src/content/docs/estilos/encabezados-bordes-y-densidad.mdx#barra-de-desplazamiento-vertical) in `styles.root` to match your application. The horizontal scrollbar uses the browser and page styles.
 
-For CSS Modules, pass `classNames={{ root: classes.orders }}` or set `MicroMGrid.classNames.root` globally. Target the [public KDataGrid selectors](https://github.com/KirillBorounovUAI/KDataGrid/blob/v0.6.1/docs/src/content/docs/estilos/encabezados-bordes-y-densidad.mdx) inside that class.
+For CSS Modules, pass `classNames={{ root: classes.orders }}` or set `MicroMGrid.classNames.root` globally. Target the [public KDataGrid selectors](https://github.com/KirillBorounovUAI/KDataGrid/blob/v0.7.0/docs/src/content/docs/estilos/encabezados-bordes-y-densidad.mdx) inside that class.
 
 ```css
 .orders:global(.kdg-root) :global(.kdg-header-cell) { font-weight: 700; }
@@ -157,4 +161,4 @@ For a complete custom theme, import the CSS from the KDataGrid theme builder onc
 
 ## KDataGrid reference
 
-[Open the KDataGrid manual locally](https://github.com/KirillBorounovUAI/KDataGrid#readme) for interactive examples and the theme builder. The underlying engine also documents [column sizing](https://github.com/KirillBorounovUAI/KDataGrid/blob/v0.6.1/docs/src/content/docs/guias/ancho-orden-autosize.mdx), [navigation](https://github.com/KirillBorounovUAI/KDataGrid/blob/v0.6.1/docs/src/content/docs/guias/navegacion-y-geometria.mdx) and [theme examples](https://github.com/KirillBorounovUAI/KDataGrid/blob/v0.6.1/docs/src/content/docs/estilos/temas-de-ejemplo.mdx). MicroM exposes the options described above through its own components.
+[Open the KDataGrid manual locally](https://github.com/KirillBorounovUAI/KDataGrid#readme) for interactive examples and the theme builder. The underlying engine also documents [column sizing](https://github.com/KirillBorounovUAI/KDataGrid/blob/v0.7.0/docs/src/content/docs/guias/ancho-orden-autosize.mdx), [navigation](https://github.com/KirillBorounovUAI/KDataGrid/blob/v0.7.0/docs/src/content/docs/guias/navegacion-y-geometria.mdx) and [theme examples](https://github.com/KirillBorounovUAI/KDataGrid/blob/v0.7.0/docs/src/content/docs/estilos/temas-de-ejemplo.mdx). MicroM exposes the options described above through its own components.
