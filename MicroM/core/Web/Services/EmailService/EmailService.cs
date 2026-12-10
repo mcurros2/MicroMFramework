@@ -1,4 +1,5 @@
-﻿using MailKit.Net.Smtp;
+﻿using MailKit;
+using MailKit.Net.Smtp;
 using MailKit.Security;
 using MicroM.Configuration;
 using MicroM.Data;
@@ -130,7 +131,9 @@ public class EmailService(ILogger<EmailService> logger, IBackgroundTaskQueue btq
                 await client.AuthenticateAsync(config.vc_user_name, config.vc_password, ct);
             }
 
-            result.send_result = await client.SendAsync(mailMessage, ct);
+            SendResult send_result = await client.SendAsync(mailMessage, ct);
+
+            result.send_result = send_result.ResponseText;
 
         }
         catch (AuthenticationException ex)
