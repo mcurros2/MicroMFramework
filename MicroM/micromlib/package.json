@@ -1,6 +1,6 @@
 {
   "name": "@mcurros2/microm",
-  "version": "1.1.529-0",
+  "version": "1.1.530-0",
   "source": "src/index.ts",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -98,13 +98,15 @@
     "kdatagrid-core": "0.6.1",
     "kdatagrid-react": "0.6.1",
     "react-easy-crop": "^6.2.3",
-    "xls-reader": "0.7.0"
+    "xls-reader": "^1.0.0"
   },
   "overrides": {
     "brace-expansion": "^5.0.8",
+    "rimraf": "^6.1.4",
     "exceljs": {
       "uuid": "^14.0.0",
-      "tmp": "0.2.7"
+      "tmp": "0.2.7",
+      "glob": "^15.0.3"
     }
   },
   "targets": {
