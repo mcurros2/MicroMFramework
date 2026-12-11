@@ -16,7 +16,8 @@ select  [Config Id] = rtrim(a.c_ad_configuration_id)
         , [Create User On Login] = a.bt_create_user_on_login
         , [Default User Group Id] = rtrim(a.c_default_user_group_id)
 from    [dbo].[application_ad_configuration] a
-where   
+where   a.c_application_id = @application_id
+        and
         not exists (
             select  1
             from    sys_tfLike(@like) l
