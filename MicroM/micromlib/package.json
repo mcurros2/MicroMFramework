@@ -95,8 +95,8 @@
   "browserslist": "> 0.5%, last 2 versions, not dead",
   "dependencies": {
     "exceljs": "npm:exceljs-microm@4.4.2",
-    "kdatagrid-core": "0.6.1",
-    "kdatagrid-react": "0.6.1",
+    "kdatagrid-core": "0.7.0",
+    "kdatagrid-react": "0.7.0",
     "react-easy-crop": "^6.2.3",
     "xls-reader": "^1.0.0"
   },

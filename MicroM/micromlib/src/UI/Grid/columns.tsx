@@ -88,6 +88,6 @@ export function buildColumns<T>(columns: readonly GridColumn<T>[], locale: Retur
             }) : getPreferredWidth ? { ...textRenderer, getPreferredWidth: preferredWidth } : undefined,
         };
     });
-    definitions.unshift(createSelectionCheckboxColumn<T>({ reorderable: false }));
+    definitions.unshift(createSelectionCheckboxColumn<T>({ frozen: true, reorderable: false }));
     return definitions;
 }

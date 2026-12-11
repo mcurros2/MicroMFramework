@@ -66,7 +66,7 @@ function baseStyles(theme: MantineTheme, props: GridStyleParams): CSSObject {
             },
             "& .kdg-selection-checkbox": { accentColor: accent },
         } : {}),
-        ...(props.striped === false ? { "& .kdg-row": { "--kdg-row-alternate-bg": "transparent" } } : {}),
+        ...(props.striped === false ? { "& .kdg-row, & .kdg-empty-area": { "--kdg-row-alternate-bg": "transparent" } } : {}),
         ...(props.highlightOnHover === false ? { "--kdg-row-hover-bg": "var(--kdg-bg-color, #fff)" } : {}),
         ...(props.withBorder === false ? { border: 0 } : {}),
         "& .kdg-header-cell": {
@@ -74,13 +74,14 @@ function baseStyles(theme: MantineTheme, props: GridStyleParams): CSSObject {
             padding: props.compact ? "5px 7px" : padding,
         },
         "& .kdg-cell": { padding: props.compact ? "2px 7px" : padding },
-        "& .kdg-cell, & .kdg-header-cell": {
+        "& .kdg-cell, & .kdg-header-cell, & .kdg-empty-column": {
             ...(props.columnBorders ? { borderRight: border } : modern || props.columnBorders === false ? { borderRight: 0 } : {}),
             "&:has(.kdg-selection-checkbox)": { paddingInline: 0 },
         },
         "& .kdg-resize-handle": showGrip
             ? { background: "linear-gradient(" + muted + ", " + muted + ") center / 1px 40% no-repeat" }
             : props.columnBorders ? { backgroundImage: "none" } : {},
+        ...(props.rowBorders === false ? { "--kdg-empty-row-border-width": "0px" } : {}),
         "& .kdg-row": props.rowBorders === undefined ? {} : {
             borderBottomWidth: props.rowBorders ? 1 : 0,
             borderBottomStyle: props.rowBorders ? "solid" : "none",

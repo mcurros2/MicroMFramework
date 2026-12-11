@@ -24,7 +24,7 @@ export const DataMapGridDefaultProps: Partial<DataMapGridProps> = DataGridDefaul
 
 export function DataMapGrid(props: DataMapGridProps) {
     const {
-        labels, toolbarSize, viewName, preserveSelection, autoSelectFirstRow, selectionMode, columnBorders, autoSizeColumnsOnLoad, autoSizeMax, autoSizeSampleRows, rowBorders, withBorder,
+        labels, toolbarSize, viewName, preserveSelection, autoSelectFirstRow, selectionMode, emptyArea, columnBorders, autoSizeColumnsOnLoad, autoSizeMax, autoSizeSampleRows, rowBorders, withBorder,
         selectedIndices, onGridSelection, gridTheme, compact, striped, highlightOnHover, currentCellIndicator, currentRowIndicator,
         enableAdd, enableDelete, enableEdit, enableView,
         actionsButtonVariant, showActions, entity,
@@ -95,6 +95,7 @@ export function DataMapGrid(props: DataMapGridProps) {
                             showSelectCheckbox={dataGridAPI.showSelectCheckbox}
                             autoSelectFirstRow={autoSelectFirstRow}
                             selectionMode={selectionMode}
+                            emptyArea={emptyArea}
                             columnBorders={columnBorders}
                             autoSizeColumnsOnLoad={autoSizeColumnsOnLoad}
                             autoSizeMax={autoSizeMax}
