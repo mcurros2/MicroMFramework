@@ -20,8 +20,9 @@ export interface MenuCardNavBarPanelProps extends Omit<NavbarProps, 'children' |
     Logo?: ReactNode,
     logoTooltip?: string,
     mode: NavBarMode,
-    homeMenuId: string,
+    homeMenuId?: string,
     homeLabel?: string,
+    showSearch?: boolean,
     searchLabel?: string,
     brandColor?: DefaultMantineColor,
     widthIcons?: string | number,
@@ -42,6 +43,7 @@ export interface MenuCardNavBarPanelProps extends Omit<NavbarProps, 'children' |
 export const MenuCardNavBarPanelDefaultProps: Partial<MenuCardNavBarPanelProps> = {
     logoTooltip: '',
     homeLabel: 'Home',
+    showSearch: true,
     searchLabel: 'Search the menu',
     widthIcons: '3.75rem',
     widthText: '15rem',
@@ -57,9 +59,14 @@ export const MenuCardNavBarPanelDefaultProps: Partial<MenuCardNavBarPanelProps> 
     itemsSectionProps: { grow: true, mt: "md" }
 };
 
+function MenuCardNavBarSearchItem(props: Omit<MenuCardNavBarItemProps, 'active' | 'href' | 'onClick'>) {
+    const { openSpotlight } = useSpotlight();
+    return <MenuCardNavBarItem {...props} active={false} onClick={openSpotlight} />;
+}
+
 export function MenuCardNavBarPanel(props: MenuCardNavBarPanelProps) {
     const {
-        isLoggedIn, rootItems, Logo, logoTooltip, mode, homeMenuId, homeLabel, searchLabel, brandColor,
+        isLoggedIn, rootItems, Logo, logoTooltip, mode, homeMenuId, homeLabel, showSearch, searchLabel, brandColor,
         widthIcons, widthText, homeIcon, searchIcon, variantStyles, themeFunctions, itemProps, searchItemProps, footer,
         spacing, logoSectionProps, itemsSectionProps, footerSectionProps, bg, ...others
     } = useComponentDefaultProps('MenuCardNavBarPanel', MenuCardNavBarPanelDefaultProps, props);
@@ -67,14 +74,12 @@ export function MenuCardNavBarPanel(props: MenuCardNavBarPanelProps) {
     const theme = useMantineTheme();
     const fns = themeFunctions!;
 
-    const search = useSpotlight();
-
     const { path, route } = useMicroMRouter();
 
     const menuRoute = parseMenuRoute(route);
     const activePath = menuRoute?.context?.originPath ?? path;
     const rootPath = activePath.split('/').filter(Boolean)[1];
-    const homePath = `/${homeMenuId}`;
+    const homePath = homeMenuId ? `/${homeMenuId}` : undefined;
 
     return (
         <Navbar
@@ -92,29 +97,31 @@ export function MenuCardNavBarPanel(props: MenuCardNavBarPanelProps) {
             )}
             <Navbar.Section {...itemsSectionProps}>
                 <Stack spacing={spacing} >
-                    <MenuCardNavBarItem
-                        mode={mode}
-                        icon={searchIcon}
-                        label={searchLabel!}
-                        active={false}
-                        onClick={() => search.openSpotlight()}
-                        brandColor={brandColor}
-                        variantStyles={variantStyles}
-                        themeFunctions={themeFunctions}
-                        {...itemProps}
-                        {...searchItemProps}
-                    />
-                    <MenuCardNavBarItem
-                        mode={mode}
-                        icon={homeIcon}
-                        label={homeLabel!}
-                        active={activePath === homePath}
-                        href={normalizeRouteURL(homePath)}
-                        brandColor={brandColor}
-                        variantStyles={variantStyles}
-                        themeFunctions={themeFunctions}
-                        {...itemProps}
-                    />
+                    {showSearch && (
+                        <MenuCardNavBarSearchItem
+                            mode={mode}
+                            icon={searchIcon}
+                            label={searchLabel!}
+                            brandColor={brandColor}
+                            variantStyles={variantStyles}
+                            themeFunctions={themeFunctions}
+                            {...itemProps}
+                            {...searchItemProps}
+                        />
+                    )}
+                    {homePath && (
+                        <MenuCardNavBarItem
+                            mode={mode}
+                            icon={homeIcon}
+                            label={homeLabel!}
+                            active={activePath === homePath}
+                            href={normalizeRouteURL(homePath)}
+                            brandColor={brandColor}
+                            variantStyles={variantStyles}
+                            themeFunctions={themeFunctions}
+                            {...itemProps}
+                        />
+                    )}
                     {isLoggedIn && rootItems.map((item) => (
                         <MenuCardNavBarItem
                             key={item.ID}

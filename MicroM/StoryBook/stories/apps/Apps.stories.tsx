@@ -1,6 +1,6 @@
 import { ActionIcon, AppShell, Burger, Button, Center, Group, Header, MediaQuery, Navbar, Stack, Text, Title, useMantineColorScheme, useMantineTheme } from "@mantine/core";
 import { SpotlightProvider } from "@mantine/spotlight";
-import { MenuCardNavBarPanel, MenuNavBarPanel, MenuRouteHost, useMenuContent } from "@mcurros2/microm";
+import { GroupedSpotlight, MenuCardNavBarPanel, MenuNavBarPanel, MenuRouteHost, useMenuContent } from "@mcurros2/microm";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { IconLayoutGrid, IconMoonStars, IconSearch, IconSun } from "@tabler/icons-react";
 import { ReactNode, useMemo, useState } from "react";
@@ -71,7 +71,14 @@ function NavbarApp() {
     );
 }
 
-function CardsApp({ mode }: { mode: "icons" | "text" }) {
+interface CardsAppOptions {
+    showMenu?: boolean;
+    showHome?: boolean;
+    showSearch?: boolean;
+    initialMenuItemId?: string;
+}
+
+function CardsApp({ mode, showMenu = true, showHome = true, showSearch = true, initialMenuItemId }: CardsAppOptions & { mode: "icons" | "text" }) {
     const client = useMemo(() => createMockClient(), []);
     const theme = useMantineTheme();
     const [, setContent] = useState<ReactNode>(null);
@@ -83,11 +90,13 @@ function CardsApp({ mode }: { mode: "icons" | "text" }) {
     });
 
     return (
-        <SpotlightProvider actions={mainMenu.actions} searchIcon={<IconSearch size="1.2rem" />} nothingFoundMessage="No results" searchPlaceholder="Search menu...">
+        <GroupedSpotlight actions={mainMenu.actions} shortcut={showMenu ? "mod + K" : null}
+            searchIcon={<IconSearch size="1.2rem" />} nothingFoundMessage="No results" searchPlaceholder="Search menu...">
             <AppShell
                 padding="md"
-                navbar={<MenuCardNavBarPanel mode={mode} isLoggedIn={isLoggedIn} rootItems={mainMenu.items} homeMenuId={mainMenuId}
-                    Logo={<IconLayoutGrid size="1.6rem" />} logoTooltip="Sample app" />}
+                navbar={showMenu ? <MenuCardNavBarPanel mode={mode} isLoggedIn={isLoggedIn} rootItems={mainMenu.items}
+                    homeMenuId={showHome ? mainMenuId : undefined} showSearch={showSearch}
+                    Logo={<IconLayoutGrid size="1.6rem" />} logoTooltip="Sample app" /> : undefined}
                 header={
                     <Header height={56} px="md">
                         <Group h="100%" position="apart">
@@ -101,9 +110,10 @@ function CardsApp({ mode }: { mode: "icons" | "text" }) {
                 }
                 styles={{ main: { backgroundColor: theme.colorScheme === "dark" ? theme.colors.dark[8] : theme.colors.gray[0] } }}
             >
-                <MenuRouteHost client={client} menuConfig={cardMenus} menus={menus} emptyNodeMessage={<Text color="dimmed">Nothing here.</Text>} />
+                <MenuRouteHost client={client} menuConfig={cardMenus} menus={menus} initialMenuItemId={initialMenuItemId}
+                    emptyNodeMessage={<Text color="dimmed">Nothing here.</Text>} />
             </AppShell>
-        </SpotlightProvider>
+        </GroupedSpotlight>
     );
 }
 
@@ -121,14 +131,16 @@ export const NavbarMenu: Story = {
     parameters: { microm: { initialRoute: "/main/home" } },
 };
 
-export const MenuCards: Story = {
+export const MenuCards: StoryObj<CardsAppOptions> = {
     name: "Menu cards (icons)",
-    render: () => <CardsApp mode="icons" />,
-    parameters: { microm: { initialRoute: "/main" } },
+    render: args => <CardsApp {...args} mode="icons" />,
+    args: { showMenu: true, showHome: true, showSearch: true, initialMenuItemId: "sales" },
+    parameters: { controls: { disable: false }, microm: { initialRoute: "/" } },
 };
 
-export const MenuCardsText: Story = {
+export const MenuCardsText: StoryObj<CardsAppOptions> = {
     name: "Menu cards (text)",
-    render: () => <CardsApp mode="text" />,
-    parameters: { microm: { initialRoute: "/main" } },
+    render: args => <CardsApp {...args} mode="text" />,
+    args: { ...MenuCards.args },
+    parameters: MenuCards.parameters,
 };

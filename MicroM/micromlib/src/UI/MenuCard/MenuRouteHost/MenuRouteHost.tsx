@@ -13,6 +13,8 @@ export interface MenuRouteHostProps {
     client: MicroMClient;
     menuConfig: Record<string, APPMenuConfigProps>;
     menus: Record<string, MenuContentResult>;
+    /** Root item to open when the router starts at the home alias (/). */
+    initialMenuItemId?: string;
     emptyNodeMessage?: ReactNode;
     defaultLoadingComponent?: ReactNode;
     renderBreadcrumbs?: boolean;
@@ -21,18 +23,22 @@ export interface MenuRouteHostProps {
 export const MenuRouteHostDefaultProps: Partial<MenuRouteHostProps> = { renderBreadcrumbs: true };
 
 export function MenuRouteHost(props: MenuRouteHostProps) {
-    const { client, menuConfig, menus, emptyNodeMessage, defaultLoadingComponent, renderBreadcrumbs } =
+    const { client, menuConfig, menus, initialMenuItemId, emptyNodeMessage, defaultLoadingComponent, renderBreadcrumbs } =
         useComponentDefaultProps('MenuRouteHost', MenuRouteHostDefaultProps, props);
 
-    const { path, route, navigate } = useMicroMRouter();
+    const { path, route, navigate, navigationState } = useMicroMRouter();
     const menuRoute = useMemo(() => parseMenuRoute(route), [route]);
 
     const mainMenuId = useMemo(() => getMainMenuId(menuConfig), [menuConfig]);
     const isHomeAlias = path === "/";
+    const initialMenuPath = isHomeAlias && !navigationState.navigated && initialMenuItemId
+        ? menus[mainMenuId]?.items.find(item => item.ID === initialMenuItemId)?.menuPath
+        : undefined;
+    const homeTarget = initialMenuPath || `/${mainMenuId}`;
 
     useEffect(() => {
-        if (isHomeAlias) navigate(`/${mainMenuId}`);
-    }, [isHomeAlias, navigate, mainMenuId]);
+        if (isHomeAlias) navigate(homeTarget);
+    }, [isHomeAlias, navigate, homeTarget]);
 
     if (isHomeAlias) return null;
     if (!menuRoute) return <>{emptyNodeMessage}</>;
